@@ -35,6 +35,11 @@ local Tolls: { [string]: World.TollRule } = {
 }
 
 return table.freeze({
+	-- Crossing a toll gate faster than this counts as running it.
+	TollSlowSpeed = 45,
+	-- Radius around a speed-trap camera in which vehicles are measured.
+	SpeedTrapRadius = 45,
+	SpeedTrapCooldown = 12,
 	SpeedTraps = table.freeze(SpeedTraps),
 	Tolls = table.freeze(Tolls),
 })

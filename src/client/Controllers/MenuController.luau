@@ -1,0 +1,286 @@
+--!strict
+--[[
+	MenuController — generic contextual menu (Menu screen) + built-in menus.
+	Server opens menus with Net.OpenMenu {Kind, Context}; feature controllers register a
+	builder per kind. Open menus rebuild automatically when private state changes.
+
+		MenuController.Register("Fence", function(context) return spec end)
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GuiService = game:GetService("GuiService")
+
+local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
+local Format = require(ReplicatedStorage.Shared.Util.Format)
+local StateController = require(script.Parent.StateController)
+local Screens = require(script.Parent.Parent.UI.Screens)
+local Net = require(script.Parent.Parent.Net)
+
+export type Item = {
+	Id: string,
+	Label: string,
+	Caption: string?,
+	Detail: string?,
+	Disabled: boolean?,
+	OnPick: (() -> ())?,
+}
+
+export type Spec = {
+	Title: string,
+	Subtitle: string?,
+	Items: { Item },
+	Input: { Placeholder: string, Action: string, OnSubmit: (text: string) -> () }?,
+}
+
+type Builder = (context: string) -> Spec?
+
+local builders: { [string]: Builder } = {}
+local panel: Frame
+local current: { Kind: string, Context: string }? = nil
+
+local MenuController = {}
+MenuController.Name = "MenuController"
+MenuController.Dependencies = { "StateController" }
+
+function MenuController.Register(kind: string, builder: Builder)
+	builders[kind] = builder
+end
+
+function MenuController.Close()
+	current = nil
+	panel.Visible = false
+	GuiService.SelectedObject = nil
+end
+
+function MenuController.IsOpen(): boolean
+	return panel.Visible
+end
+
+local function render(spec: Spec)
+	Screens.Label(panel, "Title").Text = spec.Title
+	Screens.Label(panel, "Subtitle").Text = spec.Subtitle or ""
+
+	local inputFrame = Screens.Frame(panel, "Input")
+	local input = spec.Input
+	inputFrame.Visible = input ~= nil
+	if input then
+		local box = Screens.TextBox(inputFrame, "Box")
+		box.PlaceholderText = input.Placeholder
+		local submit = Screens.Button(inputFrame, "Submit")
+		submit.Text = input.Action
+		local connection = submit:GetAttribute("Bound")
+		if not connection then
+			submit:SetAttribute("Bound", true)
+			submit.Activated:Connect(function()
+				local active = current
+				local builder = active and builders[active.Kind]
+				local latest = builder and active and builder(active.Context)
+				if latest and latest.Input then
+					latest.Input.OnSubmit(box.Text)
+					box.Text = ""
+				end
+			end)
+		end
+	end
+
+	local list = Screens.Scrolling(panel, "List")
+	for _, child in list:GetChildren() do
+		if child:IsA("GuiButton") then
+			child:Destroy()
+		end
+	end
+	local template = Screens.Find(Screens.Get("Menu"), "Templates/Row")
+	local first: GuiObject? = nil
+	for index, item in spec.Items do
+		local row = template:Clone() :: TextButton
+		row.Name = item.Id
+		row.LayoutOrder = index
+		Screens.Label(row, "Label").Text = item.Label
+		Screens.Label(row, "Caption").Text = item.Caption or ""
+		Screens.Label(row, "Detail").Text = item.Detail or ""
+		row.AutoButtonColor = false
+		if item.Disabled then
+			row.BackgroundTransparency = 0.6
+			Screens.Label(row, "Label").TextTransparency = 0.5
+		end
+		local onPick = item.OnPick
+		if onPick and not item.Disabled then
+			row.Activated:Connect(function()
+				onPick()
+			end)
+		end
+		row.Parent = list
+		if not first then
+			first = row
+		end
+	end
+	if first and GuiService:IsTenFootInterface() then
+		GuiService.SelectedObject = first
+	end
+end
+
+function MenuController.Open(kind: string, context: string)
+	local builder = builders[kind]
+	if not builder then
+		return
+	end
+	local spec = builder(context)
+	if not spec then
+		return
+	end
+	current = { Kind = kind, Context = context }
+	render(spec)
+	panel.Visible = true
+end
+
+-- Opens an ad-hoc menu (no registered builder).
+function MenuController.OpenSpec(spec: Spec)
+	builders.__adhoc = function()
+		return spec
+	end
+	MenuController.Open("__adhoc", "")
+end
+
+local function refresh()
+	local active = current
+	if active and panel.Visible then
+		local builder = builders[active.Kind]
+		local spec = builder and builder(active.Context)
+		if spec then
+			render(spec)
+		end
+	end
+end
+MenuController.Refresh = refresh
+
+-- ── Built-in menus ───────────────────────────────────────────────────
+local function modShop(context: string): Spec?
+	local state = StateController.Get()
+	if not state then
+		return nil
+	end
+	local entry: Net.VehicleEntry? = nil
+	for _, vehicle in state.Vehicles do
+		if vehicle.Uid == context then
+			entry = vehicle
+		end
+	end
+	if not entry then
+		return nil
+	end
+	local definition = Vehicles.Definitions[entry.Model]
+	local items: { Item } = {}
+	local function buy(category: Net.ModCategory, value: string)
+		return function()
+			Net.ModShopPurchase.Fire({ Category = category, Value = value })
+		end
+	end
+
+	table.insert(items, {
+		Id = "Repair",
+		Label = "Repair",
+		Caption = "Restore body health",
+		Detail = "",
+		OnPick = buy("Repair", ""),
+	})
+	table.insert(items, { Id = "Refuel", Label = "Refuel", Caption = "Fill the tank", OnPick = buy("Refuel", "") })
+
+	local levels = entry.Mods :: any
+	for _, key in { "Engine", "Brakes", "Handling", "Nitro", "Armor" } do
+		local level = levels[key] :: number
+		local maxed = level >= Vehicles.Mods.MaxLevel
+		local price = if maxed then 0 else Vehicles.Mods.Prices[key][level + 1]
+		table.insert(items, {
+			Id = key,
+			Label = `{key}  {string.rep("■", level)}{string.rep("□", Vehicles.Mods.MaxLevel - level)}`,
+			Caption = if maxed then "Maxed" else `Upgrade to level {level + 1}`,
+			Detail = if maxed then "" else Format.Money(price),
+			Disabled = maxed or state.Cash < price,
+			OnPick = buy(key :: any, ""),
+		})
+	end
+
+	local colorNames: { string } = {}
+	for name: string in Vehicles.Colors do
+		if name ~= "PoliceBlue" and name ~= "TaxiYellow" then
+			table.insert(colorNames, name)
+		end
+	end
+	table.sort(colorNames)
+	for _, name in colorNames do
+		table.insert(items, {
+			Id = `Color_{name}`,
+			Label = `Respray: {name}`,
+			Caption = if name == entry.Color then "Current colour" else "Breaks your wanted vehicle profile if unseen",
+			Detail = Format.Money(Vehicles.Mods.ResprayPrice),
+			Disabled = name == entry.Color or state.Cash < Vehicles.Mods.ResprayPrice,
+			OnPick = buy("Respray", name),
+		})
+	end
+
+	return {
+		Title = if definition then definition.DisplayName else "Mod Shop",
+		Subtitle = `Plate {entry.Plate} · Cash {Format.Money(state.Cash)}`,
+		Items = items,
+		Input = {
+			Placeholder = `New plate ({Format.Money(Vehicles.Mods.PlatePrice)})`,
+			Action = "Plate",
+			OnSubmit = function(text: string)
+				Net.ModShopPurchase.Fire({ Category = "Plate", Value = string.sub(text, 1, 8) })
+			end,
+		},
+	}
+end
+
+local function dealer(_context: string): Spec?
+	local state = StateController.Get()
+	if not state then
+		return nil
+	end
+	local list: { Vehicles.VehicleDefinition } = {}
+	for _, definition in Vehicles.Definitions do
+		if definition.Purchasable and not definition.TeamOnly then
+			table.insert(list, definition)
+		end
+	end
+	table.sort(list, function(a: Vehicles.VehicleDefinition, b: Vehicles.VehicleDefinition): boolean
+		return a.Price < b.Price
+	end)
+	local items: { Item } = {}
+	for _, definition in list do
+		local mph = math.floor(Format.StudsToMph(definition.Handling.MaxSpeed))
+		table.insert(items, {
+			Id = definition.Id,
+			Label = definition.DisplayName,
+			Caption = `{definition.Class} · {mph} mph · {definition.Seats} seats`,
+			Detail = Format.Money(definition.Price),
+			Disabled = state.Cash < definition.Price,
+			OnPick = function()
+				Net.VehicleBuy.Fire(definition.Id)
+			end,
+		})
+	end
+	return {
+		Title = "Solara Motors",
+		Subtitle = `Cash {Format.Money(state.Cash)} · delivered to your garage`,
+		Items = items,
+	}
+end
+
+function MenuController:Init()
+	local menu = Screens.Get("Menu")
+	panel = Screens.Frame(menu, "Panel")
+	Screens.Button(panel, "Close").Activated:Connect(MenuController.Close)
+
+	MenuController.Register("ModShop", modShop)
+	MenuController.Register("Dealer", dealer)
+end
+
+function MenuController:Start()
+	Net.OpenMenu.On(function(request)
+		MenuController.Open(request.Kind, request.Context)
+	end)
+	StateController.Changed:Connect(refresh)
+end
+
+return MenuController

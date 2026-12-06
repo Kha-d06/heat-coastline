@@ -61,13 +61,20 @@ export type CruiseRules = {
 	MeetupRepPerMinute: number,
 }
 
+export type RadioTrack = {
+	Id: number,
+	Length: number,
+	Title: string,
+}
+
 export type RadioStation = {
 	Id: string,
 	DisplayName: string,
 	Genre: string,
-	-- Licensed/owned audio asset ids only. Playback position is derived from server time
-	-- so every passenger in a vehicle (and every car on the station) hears the same moment.
-	Tracks: { number },
+	-- Licensed/owned audio asset ids only, with their length in seconds. Playback position
+	-- is derived from server time so every passenger (and every car on the station) hears
+	-- the same moment.
+	Tracks: { RadioTrack },
 }
 
 return {}

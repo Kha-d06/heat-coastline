@@ -195,27 +195,48 @@ function Component.Bind<T>(definition: Definition<T>): Binder<T>
 	return binder
 end
 
+local function isDefinition(value: any): boolean
+	return type(value) == "table" and type(value.Tag) == "string" and type(value.Construct) == "function"
+end
+
 -- Binds every component module (top-level ModuleScripts) under `container`.
+-- A module returns one Component.Define(...) or a table of them (a bundle).
 function Component.BindAll(container: Instance): { Binder<any> }
 	local binders: { Binder<any> } = {}
 	local seenTags: { [string]: string } = {}
 
+	local function bindOne(definition: any, path: string)
+		local previous = seenTags[definition.Tag]
+		if previous then
+			error(`Tag "{definition.Tag}" is bound by both {previous} and {path}`, 0)
+		end
+		seenTags[definition.Tag] = path
+		table.insert(binders, Component.Bind(definition :: Definition<any>))
+	end
+
 	for _, descendant in container:GetDescendants() do
 		if descendant:IsA("ModuleScript") and descendant:FindFirstAncestorWhichIsA("ModuleScript") == nil then
 			local path = descendant:GetFullName()
-			local ok, definition = pcall(require, descendant)
+			local ok, result = pcall(require, descendant)
 			if not ok then
-				error(`Failed to require component {path}: {definition}`, 0)
+				error(`Failed to require component {path}: {result}`, 0)
 			end
-			if type(definition) ~= "table" or type(definition.Tag) ~= "string" or type(definition.Construct) ~= "function" then
-				error(`{path} must return Component.Define(...) with a Tag and a Construct function`, 0)
+			if isDefinition(result) then
+				bindOne(result, path)
+			elseif type(result) == "table" then
+				local count = 0
+				for _, value in result do
+					if isDefinition(value) then
+						bindOne(value, path)
+						count += 1
+					end
+				end
+				if count == 0 then
+					error(`{path} must return Component.Define(...) or a table of them`, 0)
+				end
+			else
+				error(`{path} must return Component.Define(...) or a table of them`, 0)
 			end
-			local previous = seenTags[definition.Tag]
-			if previous then
-				error(`Tag "{definition.Tag}" is bound by both {previous} and {path}`, 0)
-			end
-			seenTags[definition.Tag] = path
-			table.insert(binders, Component.Bind(definition :: Definition<any>))
 		end
 	end
 

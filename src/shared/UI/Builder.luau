@@ -625,10 +625,119 @@ function Builder.BuildOverlay(): ScreenGui
 	return gui
 end
 
--- Builders registered per screen; later phases add Phone and Minigame.
+
+-- ── Menu (shops, dealer, fence, job board, ...) ──────────────────────
+function Builder.BuildMenu(): ScreenGui
+	local gui = screen("Menu", 15)
+
+	local panel = glass("Panel", {
+		Parent = gui,
+		Visible = false,
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -24, 0.5, 0),
+		Size = UDim2.fromOffset(380, 540),
+		Padding = 16,
+		Corner = "Large",
+	})
+	label("Title", {
+		Parent = panel,
+		Size = UDim2.new(1, -40, 0, 28),
+		Text = "",
+		Tokens = { TextColor3 = "Text.Primary", FontFace = "Display", TextSize = "Title" },
+	})
+	label("Subtitle", {
+		Parent = panel,
+		Position = UDim2.fromOffset(0, 28),
+		Size = UDim2.new(1, 0, 0, 18),
+		Text = "",
+		Tokens = { TextColor3 = "Text.Secondary", FontFace = "Body", TextSize = "Caption" },
+	})
+	button("Close", "✕", {
+		Parent = panel,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Size = UDim2.fromOffset(30, 30),
+		Corner = "Pill",
+	})
+	make("Frame", {
+		Name = "Input",
+		Parent = panel,
+		Visible = false,
+		Position = UDim2.fromOffset(0, 54),
+		Size = UDim2.new(1, 0, 0, 36),
+		Children = {
+			make("TextBox", {
+				Name = "Box",
+				Size = UDim2.new(1, -96, 1, 0),
+				PlaceholderText = "",
+				Text = "",
+				ClearTextOnFocus = false,
+				BackgroundTransparency = 0,
+				Tokens = { BackgroundColor3 = "Surface.GlassHi", TextColor3 = "Text.Primary" },
+				Corner = "Small",
+				Padding = 8,
+			}),
+			button("Submit", "OK", {
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.fromScale(1, 0),
+				Size = UDim2.new(0, 88, 1, 0),
+				Tokens = { BackgroundColor3 = "Accent.Pink", TextColor3 = "Text.Primary", FontFace = "Title" },
+			}),
+		},
+	})
+	make("ScrollingFrame", {
+		Name = "List",
+		Parent = panel,
+		Position = UDim2.fromOffset(0, 98),
+		Size = UDim2.new(1, 0, 1, -98),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		ScrollBarThickness = 3,
+		List = { Padding = 6 },
+	})
+
+	local templates = Instance.new("Folder")
+	templates.Name = "Templates"
+	templates.Parent = gui
+	button("Row", "", {
+		Parent = templates,
+		Size = UDim2.new(1, -6, 0, 52),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Padding = 10,
+		Children = {
+			label("Label", {
+				Size = UDim2.fromScale(0.62, 0.55),
+				Text = "",
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				Tokens = { TextColor3 = "Text.Primary", FontFace = "Title", TextSize = "Body" },
+			}),
+			label("Caption", {
+				Position = UDim2.fromScale(0, 0.55),
+				Size = UDim2.fromScale(0.62, 0.45),
+				Text = "",
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				Tokens = { TextColor3 = "Text.Secondary", FontFace = "Body", TextSize = "Caption" },
+			}),
+			label("Detail", {
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.fromScale(1, 0),
+				Size = UDim2.fromScale(0.38, 1),
+				TextXAlignment = Enum.TextXAlignment.Right,
+				Text = "",
+				Tokens = { TextColor3 = "Money.Clean", FontFace = "Mono", TextSize = "Body" },
+			}),
+		},
+	})
+
+	ThemeApply.ApplyTree(gui)
+	return gui
+end
+
+-- Builders registered per screen.
 Builder.Screens = {
 	HUD = Builder.BuildHud,
 	Overlay = Builder.BuildOverlay,
+	Menu = Builder.BuildMenu,
 } :: { [string]: () -> ScreenGui }
 
 -- Idempotent: replaces any existing screen with the same name under `parent`.
