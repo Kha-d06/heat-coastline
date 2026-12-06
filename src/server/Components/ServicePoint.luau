@@ -15,6 +15,7 @@ local Cleanup = require(ReplicatedStorage.Shared.Core.Cleanup)
 local Component = require(ReplicatedStorage.Shared.Core.Component)
 local Services = script.Parent.Parent.Services
 local ModShopService = require(Services.ModShopService)
+local OutfitService = require(Services.OutfitService)
 local VehicleService = require(Services.VehicleService)
 local Net = require(script.Parent.Parent.Net)
 
@@ -117,6 +118,16 @@ ServicePoint.Armory = define(Tags.Armory, function(part, cleaner)
 	cleaner:Connect(p.Triggered, function(player: Player)
 		if player:GetAttribute("Team") == "Police" then
 			Net.OpenMenu.Fire(player, { Kind = "Armory", Context = "" })
+		end
+	end)
+end)
+
+ServicePoint.Wardrobe = define(Tags.Wardrobe, function(part, cleaner)
+	local p = cleaner:Add(prompt(part, "Change outfit", "Wardrobe", 1))
+	cleaner:Connect(p.Triggered, function(player: Player)
+		local name = OutfitService.Cycle(player)
+		if name then
+			Net.Notify.Fire(player, { Kind = "Info", Text = `Outfit: {name}` })
 		end
 	end)
 end)

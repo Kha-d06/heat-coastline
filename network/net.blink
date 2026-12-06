@@ -281,3 +281,18 @@ event WeaponState {
 	Call: SingleSync,
 	Data: WeaponStatus
 }
+
+-- ── Wanted & dispatch (Phase 4) ──────────────────────────────────
+struct DispatchCall {
+	Crime: string(..24),
+	Position: vector,
+	Stars: u8,
+	Suspect: u32,
+	Region: string(..32),
+}
+event Dispatch {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: DispatchCall
+}
