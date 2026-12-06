@@ -55,7 +55,8 @@ local loadoutLimiter = RateLimiter.new(6, 2)
 local reloadLimiter = RateLimiter.new(4, 1)
 
 local downed: Signal.Signal<Player, Player?> = Signal.new()
-local arrested: Signal.Signal<Player, Player> = Signal.new()
+-- (suspect, officer) — officer is nil for AI police arrests.
+local arrested: Signal.Signal<Player, Player?> = Signal.new()
 local killed: Signal.Signal<Player, Player?> = Signal.new()
 local damaged: Signal.Signal<Player, Player, number> = Signal.new()
 -- Models with attribute Damageable=true (convoy trucks, cameras…) hit by weapons.
@@ -254,6 +255,9 @@ local function setDowned(victim: Player, humanoid: Humanoid, attacker: Player?)
 end
 
 local function tase(victim: Player)
+	if victim:GetAttribute("Cuffed") then
+		return
+	end
 	victim:SetAttribute("Tased", true)
 	CombatService.Equip(victim, nil)
 	local token = os.clock()
@@ -263,6 +267,30 @@ local function tase(victim: Player)
 			victim:SetAttribute("Tased", nil)
 		end
 	end)
+end
+
+-- Public taser hit (AI police). Only wanted, non-police targets are affected.
+function CombatService.Tase(victim: Player): boolean
+	if TeamService.IsPolice(victim) or stars(victim) <= 0 or isRestrained(victim) then
+		return false
+	end
+	tase(victim)
+	return true
+end
+
+-- Cuffs a downed/tased wanted suspect. officer = nil for AI police.
+function CombatService.ArrestBy(victim: Player, officer: Player?): boolean
+	if not (victim:GetAttribute("Downed") or victim:GetAttribute("Tased")) or stars(victim) <= 0 then
+		return false
+	end
+	if victim:GetAttribute("Cuffed") then
+		return false
+	end
+	victim:SetAttribute("Cuffed", true)
+	victim:SetAttribute("Downed", nil)
+	victim:SetAttribute("Tased", nil)
+	arrested:Fire(victim, officer)
+	return true
 end
 
 -- Central damage entry point (weapons, explosions, scripted hazards).
@@ -633,11 +661,8 @@ local function addCuffPrompt(victim: Player)
 			return
 		end
 		prompt:Destroy()
-		victim:SetAttribute("Cuffed", true)
-		victim:SetAttribute("Downed", nil)
-		victim:SetAttribute("Tased", nil)
 		log:Info(`{officer.Name} arrested {victim.Name}`)
-		arrested:Fire(victim, officer)
+		CombatService.ArrestBy(victim, officer)
 	end)
 end
 

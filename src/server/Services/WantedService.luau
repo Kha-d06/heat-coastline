@@ -58,7 +58,9 @@ type Record = {
 
 local records: { [Player]: Record } = {}
 local starsChanged: Signal.Signal<Player, number, number> = Signal.new()
-local arrestedSignal: Signal.Signal<Player, Player, number> = Signal.new()
+local arrestedSignal: Signal.Signal<Player, Player?, number> = Signal.new()
+-- Extra observers (AI police) that can identify suspects: (suspect, root) -> seen?
+local observers: { (suspect: Player, root: BasePart) -> boolean } = {}
 
 local ALWAYS_REPORTED: { [Crime.ReportSource]: boolean } = {
 	SpeedTrap = true,
@@ -351,7 +353,16 @@ local function tick(dt: number)
 		if rec.Heat > 0 and player.Parent == Players and not player:GetAttribute("JailedUntil") then
 			local root = rootOf(player)
 			if root then
-				if isSpotted(player, rec, root) then
+				local seen = isSpotted(player, rec, root)
+				if not seen then
+					for _, observer in observers do
+						if observer(player, root) then
+							seen = true
+							break
+						end
+					end
+				end
+				if seen then
 					rec.LastSeenAt = now
 					rec.LastKnown = root.Position
 					player:SetAttribute("LastKnown", root.Position)
@@ -394,10 +405,16 @@ local function jailCell(): BasePart?
 	return if #options > 0 then options[math.random(1, #options)] else nil
 end
 
-local function onArrested(suspect: Player, officer: Player)
+function WantedService.AddObserver(observer: (suspect: Player, root: BasePart) -> boolean)
+	table.insert(observers, observer)
+end
+
+local function onArrested(suspect: Player, officer: Player?)
 	local stars = math.max(1, WantedService.GetStars(suspect))
-	-- Officer reward (once per pair per window).
-	if CombatService.ConsumePairReward(officer, suspect, "arrest") then
+	-- Officer reward (once per pair per window). AI arrests pay nobody.
+	if not officer then
+		Net.Notify.Fire(suspect, { Kind = "Danger", Text = "Arrested by a patrol unit" })
+	elseif CombatService.ConsumePairReward(officer, suspect, "arrest") then
 		EconomyService.Add(officer, "Cash", Wanted.BountyPerStar * stars, "bounty")
 		RankService.AddRep(officer, "Police", Wanted.PoliceRepPerStar * stars)
 		Net.Notify.Fire(officer, { Kind = "Success", Text = `Arrest! Bounty ${Wanted.BountyPerStar * stars}` })
