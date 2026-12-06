@@ -14,5 +14,7 @@ export type VehicleClass =
 	| "TowTruck"
 	| "Taxi"
 	| "Police"
+	| "Boat"
+	| "Helicopter"
 
 return {}

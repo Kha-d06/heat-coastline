@@ -19,6 +19,7 @@ local Tags = require(ReplicatedStorage.Shared.Config.Tags)
 local Racing = require(ReplicatedStorage.Shared.Config.Racing)
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
+local Water = require(ReplicatedStorage.Shared.Config.Water)
 local Weather = require(ReplicatedStorage.Shared.Config.Weather)
 local Cleanup = require(ReplicatedStorage.Shared.Core.Cleanup)
 local Signal = require(ReplicatedStorage.Shared.Core.Signal)
@@ -38,6 +39,7 @@ type Drive = {
 	Cleaner: Cleanup.Cleaner,
 	Handbrake: boolean,
 	NitroHeld: boolean,
+	Descend: boolean,
 	Steer: number,
 	FlippedFor: number,
 	LastVelocity: Vector3,
@@ -89,12 +91,87 @@ local function radioCycle(model: Model)
 	Net.RadioSetStation.Fire(options[index % #options + 1])
 end
 
+local function inputs(current: Drive): (number, number)
+	local move = if controls then controls:GetMoveVector() else Vector3.zero
+	local throttle = math.clamp(-move.Z + triggerGas - triggerBrake, -1, 1)
+	local disabled = current.Model:GetAttribute("Wrecked") == true or numberAttribute(current.Model, "Fuel", 100) <= 0
+	return if disabled then 0 else throttle, math.clamp(move.X, -1, 1)
+end
+
+-- Boats: spring buoyancy around SeaLevel, thrust only while floating, yaw steering.
+local function stepBoat(current: Drive, dt: number)
+	local chassis = current.Chassis
+	local h = current.Definition.Handling
+	local throttle, steer = inputs(current)
+	local mass = chassis.AssemblyMass
+	local gravity = workspace.Gravity
+	local cf = chassis.CFrame
+	local velocity = chassis.AssemblyLinearVelocity
+	local depth = (Water.SeaLevel + Water.BoatFloatOffset) - chassis.Position.Y
+	if depth > -1 then
+		local lift = mass * gravity * (1 + math.max(depth, 0) * Water.BoatBuoyancy) - velocity.Y * mass * Water.BoatDamping
+		chassis:ApplyImpulse(Vector3.new(0, math.max(lift, 0) * dt, 0))
+		local forward = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z).Unit
+		local right = Vector3.new(cf.RightVector.X, 0, cf.RightVector.Z).Unit
+		local speed = velocity:Dot(forward)
+		local boost = if current.NitroHeld and current.Model:GetAttribute("NitroActive") == true then current.Definition.NitroBoost else 1
+		local top = h.MaxSpeed * boost
+		local push = if throttle >= 0 then h.Acceleration * throttle * (1 - math.clamp(speed / top, 0, 1)) else h.Acceleration * 0.5 * throttle
+		chassis:ApplyImpulse((forward * push - right * velocity:Dot(right) * Water.BoatLateralDrag) * mass * dt)
+		local yawRate = -steer * math.rad(h.SteerAngle) * math.clamp(math.abs(speed) / 30, 0.25, 1) * (if speed < -1 then -1 else 1)
+		local angular = chassis.AssemblyAngularVelocity
+		chassis.AssemblyAngularVelocity = Vector3.new(angular.X * 0.9, yawRate, angular.Z * 0.9)
+	end
+	current.Steer = steer * 0.4
+	CameraController.SetFovOffset("Vehicle", math.clamp(velocity.Magnitude / h.MaxSpeed, 0, 1) * 10)
+end
+
+-- Helicopters: hover with velocity targets; Space/R2 climb, Ctrl/L2 descend, A/D yaw.
+local function stepHeli(current: Drive, dt: number)
+	local chassis = current.Chassis
+	local h = current.Definition.Handling
+	local move = if controls then controls:GetMoveVector() else Vector3.zero
+	local disabled = current.Model:GetAttribute("Wrecked") == true or numberAttribute(current.Model, "Fuel", 100) <= 0
+	local mass = chassis.AssemblyMass
+	local velocity = chassis.AssemblyLinearVelocity
+	if disabled then
+		return -- autorotation: just fall
+	end
+	local climb = (if current.Handbrake then 1 else 0) - (if current.Descend then 1 else 0) + triggerGas - triggerBrake
+	if chassis.Position.Y > Water.HeliMaxAltitude then
+		climb = math.min(climb, 0)
+	end
+	local cf = chassis.CFrame
+	local yaw = math.atan2(-cf.LookVector.X, -cf.LookVector.Z)
+	local flatForward = Vector3.new(-math.sin(yaw), 0, -math.cos(yaw))
+	local target = flatForward * (-move.Z) * h.MaxSpeed + Vector3.new(0, math.clamp(climb, -1, 1) * Water.HeliClimbSpeed, 0)
+	local blend = math.min(1, dt * Water.HeliResponsiveness)
+	local desired = velocity:Lerp(target, blend)
+	-- Cancel gravity and steer velocity.
+	chassis:ApplyImpulse((desired - velocity) * mass + Vector3.new(0, workspace.Gravity * mass * dt, 0))
+	yaw -= move.X * math.rad(h.SteerAngle) * dt
+	local pitch = math.rad(-12) * (-move.Z)
+	local roll = math.rad(-10) * move.X
+	local upright = CFrame.new(chassis.Position) * CFrame.fromOrientation(pitch, yaw, roll)
+	chassis.CFrame = chassis.CFrame:Lerp(upright, math.min(1, dt * 4))
+	chassis.AssemblyAngularVelocity = Vector3.zero
+	current.Steer = 0
+	CameraController.SetFovOffset("Vehicle", math.clamp(velocity.Magnitude / h.MaxSpeed, 0, 1) * 8)
+end
+
 local function step(current: Drive, dt: number)
 	local chassis = current.Chassis
 	local model = current.Model
 	local definition = current.Definition
 	local h = definition.Handling
 	if chassis.Anchored or chassis.Parent == nil then
+		return
+	end
+	if definition.Kind == "Boat" then
+		stepBoat(current, dt)
+		return
+	elseif definition.Kind == "Helicopter" then
+		stepHeli(current, dt)
 		return
 	end
 
@@ -255,6 +332,10 @@ local function bindActions(current: Drive)
 			return Enum.ContextActionResult.Sink
 		end, false, ACTION_PRIORITY, ...)
 	end
+	ContextActionService:BindActionAtPriority("HC_Descend", function(_, state)
+		current.Descend = state == Enum.UserInputState.Begin
+		return if current.Definition.Kind == "Helicopter" then Enum.ContextActionResult.Sink else Enum.ContextActionResult.Pass
+	end, false, ACTION_PRIORITY, Enum.KeyCode.LeftControl)
 	tap("HC_Horn", "Horn", nil, Enum.KeyCode.H, Enum.KeyCode.ButtonL1)
 	tap("HC_Lights", "Headlights", nil, Enum.KeyCode.L, Enum.KeyCode.DPadUp)
 	tap("HC_Siren", "Siren", nil, Enum.KeyCode.Q, Enum.KeyCode.DPadLeft)
@@ -271,7 +352,7 @@ local function bindActions(current: Drive)
 	end, Enum.KeyCode.F, Enum.KeyCode.ButtonB)
 
 	current.Cleaner:Add(function()
-		for _, name in { "HC_Handbrake", "HC_Nitro", "HC_Horn", "HC_Lights", "HC_Siren", "HC_Radio", "HC_Exit" } do
+		for _, name in { "HC_Descend", "HC_Handbrake", "HC_Nitro", "HC_Horn", "HC_Lights", "HC_Siren", "HC_Radio", "HC_Exit" } do
 			ContextActionService:UnbindAction(name)
 		end
 	end)
@@ -328,6 +409,7 @@ local function startDriving(seat: BasePart)
 		Cleaner = Cleanup.new(),
 		Handbrake = false,
 		NitroHeld = false,
+		Descend = false,
 		Steer = 0,
 		FlippedFor = 0,
 		LastVelocity = chassis.AssemblyLinearVelocity,

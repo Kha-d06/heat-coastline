@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 
+local Game = require(ReplicatedStorage.Shared.Config.Game)
 local Heists = require(ReplicatedStorage.Shared.Config.Heists)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local JobTypes = require(ReplicatedStorage.Shared.Types.Jobs)
@@ -245,7 +246,9 @@ local function dealer(_context: string): Spec?
 	end
 	local list: { Vehicles.VehicleDefinition } = {}
 	for _, definition in Vehicles.Definitions do
-		if definition.Purchasable and not definition.TeamOnly then
+		local flagged = (definition.Kind == "Boat" and not Game.Features.Boats)
+			or (definition.Kind == "Helicopter" and not Game.Features.Aircraft)
+		if definition.Purchasable and not definition.TeamOnly and not flagged then
 			table.insert(list, definition)
 		end
 	end

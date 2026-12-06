@@ -129,6 +129,10 @@ return Component.Define({
 			end
 		end
 
+		local rotor = model:FindFirstChild("Rotor")
+		local rotorWeld = rotor and rotor:FindFirstChild("RotorWeld")
+		local rotorBase = if rotorWeld and rotorWeld:IsA("Weld") then rotorWeld.C0 else nil
+		local rotorAngle = 0
 		local headlights = model:FindFirstChild("Headlights") :: BasePart?
 		local beam = headlights and headlights:FindFirstChild("Beam") :: SpotLight?
 		local taillights = model:FindFirstChild("Taillights") :: BasePart?
@@ -218,6 +222,12 @@ return Component.Define({
 				wheel.Angle = (wheel.Angle + forwardSpeed / radius * dt) % (math.pi * 2)
 				local yaw = if wheel.Front then -steer else 0
 				wheel.Weld.C0 = wheel.Base * CFrame.Angles(0, yaw, 0) * CFrame.Angles(-wheel.Angle, 0, 0)
+			end
+
+			if rotorWeld and rotorWeld:IsA("Weld") and rotorBase then
+				local spinning = model:GetAttribute("DriverUserId") ~= nil and model:GetAttribute("Wrecked") ~= true
+				rotorAngle = (rotorAngle + dt * (if spinning then 28 else 2)) % (math.pi * 2)
+				rotorWeld.C0 = rotorBase * CFrame.Angles(0, rotorAngle, 0)
 			end
 
 			-- Brake lights glow brighter when decelerating.

@@ -31,6 +31,8 @@ local CONTROLS: { [string]: { { string } } } = {
 		{ "Phone", "M" },
 		{ "Vehicle", "E drive · F ride/exit · Space handbrake · Shift nitro" },
 		{ "Car signals", "H horn · L lights · Q siren · R radio" },
+		{ "Boat / heli", "WASD steer · heli: Space climb · Ctrl descend" },
+		{ "Parachute", "Space while falling from height" },
 		{ "1v1 race", "Flash lights (L) twice at a driver · Y/N to answer" },
 		{ "Police", "G spike strip · B roadblock · P accept dispatch" },
 		{ "Jobs / races", "J cancel job · Backspace leave race" },

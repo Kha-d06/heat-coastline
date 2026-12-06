@@ -51,8 +51,9 @@ function VehicleFactory.Build(definition: Definition, colorName: string, plate: 
 	local h = definition.Handling
 	local body = definition.BodySize
 
-	-- Chassis rides at wheel radius + rest length above ground.
-	local rideHeight = h.WheelRadius + h.SuspensionRest * 0.5 + body.Y / 2
+	-- Chassis rides at wheel radius + rest length above ground (cars only).
+	local isCar = definition.Kind == "Car"
+	local rideHeight = if isCar then h.WheelRadius + h.SuspensionRest * 0.5 + body.Y / 2 else body.Y / 2 + 0.5
 	local base = at * CFrame.new(0, rideHeight, 0)
 
 	local chassis = Instance.new("Part")
@@ -82,6 +83,9 @@ function VehicleFactory.Build(definition: Definition, colorName: string, plate: 
 		WheelRL = Vector3.new(-halfX, -body.Y / 2, halfZ),
 		WheelRR = Vector3.new(halfX, -body.Y / 2, halfZ),
 	}
+	if not isCar then
+		table.clear(mounts)
+	end
 	for name, offset in mounts do
 		local attachment = Instance.new("Attachment")
 		attachment.Name = name
@@ -103,6 +107,27 @@ function VehicleFactory.Build(definition: Definition, colorName: string, plate: 
 		axle.Part1 = wheel
 		axle.C0 = CFrame.new(offset - Vector3.new(0, h.SuspensionRest * 0.5, 0))
 		axle.Parent = wheel
+	end
+
+	if definition.Kind == "Helicopter" then
+		local mast = part("Mast", Vector3.new(0.6, 1.2, 0.6), base * cabinOffset * CFrame.new(0, definition.CabinSize.Y / 2 + 0.6, 0), Color3.fromRGB(30, 30, 36), Enum.Material.Metal, model)
+		weld(mast, chassis)
+		local rotor = part("Rotor", Vector3.new(26, 0.2, 1.2), mast.CFrame * CFrame.new(0, 0.7, 0), Color3.fromRGB(25, 25, 30), Enum.Material.Metal, model)
+		local rotorWeld = Instance.new("Weld")
+		rotorWeld.Name = "RotorWeld"
+		rotorWeld.Part0 = chassis
+		rotorWeld.Part1 = rotor
+		rotorWeld.C0 = chassis.CFrame:ToObjectSpace(rotor.CFrame)
+		rotorWeld.Parent = rotor
+		local boom = part("TailBoom", Vector3.new(0.8, 0.8, body.Z * 0.6), base * CFrame.new(0, body.Y * 0.2, body.Z * 0.75), color, Enum.Material.SmoothPlastic, model)
+		weld(boom, chassis)
+		local skid = part("Skids", Vector3.new(body.X + 1, 0.3, body.Z * 0.8), base * CFrame.new(0, -body.Y / 2 - 0.6, 0), Color3.fromRGB(30, 30, 36), Enum.Material.Metal, model)
+		skid.CanCollide = true
+		weld(skid, chassis)
+	elseif definition.Kind == "Boat" then
+		local bow = part("Bow", Vector3.new(body.X * 0.8, body.Y, body.X * 0.8), base * CFrame.new(0, 0, -body.Z / 2 - body.X * 0.25) * CFrame.Angles(0, math.rad(45), 0), color, Enum.Material.SmoothPlastic, model)
+		bow.CanCollide = true
+		weld(bow, chassis)
 	end
 
 	-- Seats: driver front-left, then passengers.

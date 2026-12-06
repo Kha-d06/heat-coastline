@@ -1,13 +1,18 @@
 --!strict
 --[[
-	GarageService — owned vehicles: summon to the nearest road, buy from the dealer.
+	GarageService — owned vehicles: summon to the nearest road (boats → Marina,
+	helicopters → Helipad), buy from the dealer (boats/aircraft behind feature flags).
 	One personal vehicle spawned per player; summoning again replaces it.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Game = require(ReplicatedStorage.Shared.Config.Game)
+local Tags = require(ReplicatedStorage.Shared.Config.Tags)
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
+local Water = require(ReplicatedStorage.Shared.Config.Water)
 local RateLimiter = require(ReplicatedStorage.Shared.Util.RateLimiter)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -46,6 +51,26 @@ function GarageService.FindRoadSpawn(position: Vector3, maxDistance: number): CF
 	return CFrame.lookAt(spot, spot + forward.Unit)
 end
 
+-- Nearest Marina (boats) or Helipad (helicopters) within Water.SummonRange.
+function GarageService.FindPad(kind: "Boat" | "Helicopter" | "Car", position: Vector3): CFrame?
+	local tag = if kind == "Boat" then Tags.Marina else Tags.Helipad
+	local best: BasePart? = nil
+	local bestDistance = Water.SummonRange
+	for _, pad in CollectionService:GetTagged(tag) do
+		if pad:IsA("BasePart") then
+			local distance = (pad.Position - position).Magnitude
+			if distance < bestDistance then
+				best, bestDistance = pad, distance
+			end
+		end
+	end
+	if not best then
+		return nil
+	end
+	local y = if kind == "Boat" then Water.SeaLevel else best.Position.Y + best.Size.Y / 2
+	return CFrame.new(best.Position.X, y, best.Position.Z) * best.CFrame.Rotation
+end
+
 function GarageService.Summon(player: Player, uid: string): boolean
 	local data = DataService.Get(player)
 	local record = data and data.Vehicles[uid]
@@ -77,8 +102,18 @@ function GarageService.Summon(player: Player, uid: string): boolean
 		VehicleService.Despawn(existing, "resummon")
 	end
 
-	local spawnAt = GarageService.FindRoadSpawn(root.Position, 350)
-		or (root.CFrame * CFrame.new(0, 0, -14) - Vector3.new(0, 2.5, 0))
+	local spawnAt: CFrame
+	if definition.Kind ~= "Car" then
+		local pad = GarageService.FindPad(definition.Kind, root.Position)
+		if not pad then
+			notify(player, "Warning", if definition.Kind == "Boat" then "No marina nearby" else "No helipad nearby")
+			return false
+		end
+		spawnAt = pad
+	else
+		spawnAt = GarageService.FindRoadSpawn(root.Position, 350)
+			or (root.CFrame * CFrame.new(0, 0, -14) - Vector3.new(0, 2.5, 0))
+	end
 	VehicleService.Spawn({
 		Definition = definition,
 		CFrame = spawnAt,
@@ -101,6 +136,9 @@ function GarageService.Buy(player: Player, modelId: string): boolean
 	local definition = Vehicles.Definitions[modelId]
 	local data = DataService.Get(player)
 	if not definition or not data or not definition.Purchasable or definition.TeamOnly then
+		return false
+	end
+	if (definition.Kind == "Boat" and not Game.Features.Boats) or (definition.Kind == "Helicopter" and not Game.Features.Aircraft) then
 		return false
 	end
 	local count = 0
