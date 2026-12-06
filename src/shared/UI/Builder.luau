@@ -842,6 +842,7 @@ Builder.PhoneApps = {
 	{ Id = "Crew", Glyph = "✦", Label = "Crew", Token = "Accent.Violet" },
 	{ Id = "Radio", Glyph = "♪", Label = "Radio", Token = "Accent.Cyan" },
 	{ Id = "Races", Glyph = "⚑", Label = "Races", Token = "Status.Warn" },
+	{ Id = "Settings", Glyph = "⚙", Label = "Settings", Token = "Text.Secondary" },
 }
 
 function Builder.BuildPhone(): ScreenGui
