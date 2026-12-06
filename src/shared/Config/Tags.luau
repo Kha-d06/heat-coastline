@@ -32,6 +32,10 @@ local Tags = table.freeze({
 	HackPanel = "HackPanel",
 	DisplayCase = "DisplayCase",
 	Fence = "Fence",
+	LootPile = "LootPile",
+	VaultDoor = "VaultDoor",
+	TeamPrompt = "TeamPrompt",
+	ConvoyRoute = "ConvoyRoute",
 
 	-- Combat & law (Phase 3-4)
 	BlackMarket = "BlackMarket",

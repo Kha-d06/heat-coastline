@@ -296,3 +296,61 @@ event Dispatch {
 	Call: SingleSync,
 	Data: DispatchCall
 }
+
+-- ── Robberies & heists (Phase 5) ─────────────────────────────────
+enum MinigameKind = { Hack, Timing }
+enum FenceOp = { SellLoot, Launder }
+struct MinigameChallenge {
+	Token: u32,
+	Kind: MinigameKind,
+	Seed: u32,
+	Difficulty: u8,
+	TimeLimit: u8,
+	Title: string(..40),
+}
+struct MinigameAnswer {
+	Token: u32,
+	Answer: string(..16),
+}
+struct HeistStatus {
+	Heist: string(..24),
+	Title: string(..40),
+	Objective: string(..80),
+	Deadline: f64,
+	Loud: boolean,
+	Active: boolean,
+}
+struct FenceRequest {
+	Op: FenceOp,
+	Amount: f64,
+}
+event MinigameStart {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: MinigameChallenge
+}
+event MinigameResult {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: MinigameAnswer
+}
+event HeistUpdate {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: HeistStatus
+}
+event FenceAction {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: FenceRequest
+}
+event DuffelUpgrade {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: u8
+}

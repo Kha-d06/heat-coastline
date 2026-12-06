@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 
+local Heists = require(ReplicatedStorage.Shared.Config.Heists)
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
@@ -310,9 +311,61 @@ local function blackMarket(_context: string): Spec?
 			end,
 		})
 	end
+	local nextTier = state.DuffelTier + 1
+	local tier = Heists.DuffelTiers[nextTier]
+	if tier then
+		table.insert(items, {
+			Id = "Duffel",
+			Label = `Duffel bag tier {nextTier}`,
+			Caption = `Carry up to {Format.Money(tier.Capacity)} of loot`,
+			Detail = Format.Money(tier.Price),
+			Disabled = state.Cash < tier.Price,
+			OnPick = function()
+				Net.DuffelUpgrade.Fire(nextTier)
+			end,
+		})
+	end
 	return {
 		Title = "Black Market",
 		Subtitle = `Clean cash only · {Format.Money(state.Cash)}`,
+		Items = items,
+	}
+end
+
+local function fence(_context: string): Spec?
+	local state = StateController.Get()
+	if not state then
+		return nil
+	end
+	local remaining = math.max(0, state.LaunderCap - state.LaunderedToday)
+	local items: { Item } = {
+		{
+			Id = "Sell",
+			Label = "Sell duffel loot",
+			Caption = "Goods → dirty cash (100%)",
+			Detail = Format.Money(state.DuffelValue),
+			Disabled = state.DuffelValue <= 0,
+			OnPick = function()
+				Net.FenceAction.Fire({ Op = "SellLoot", Amount = 0 })
+			end,
+		},
+	}
+	for _, share in { 0.25, 0.5, 1 } do
+		local amount = math.floor(math.min(state.DirtyCash * share, remaining))
+		table.insert(items, {
+			Id = `Launder{share}`,
+			Label = if share == 1 then "Launder all" else `Launder {math.floor(share * 100)}%`,
+			Caption = "Dirty → clean at the fence's rate (crewmates nearby improve it)",
+			Detail = Format.Money(amount),
+			Disabled = amount <= 0,
+			OnPick = function()
+				Net.FenceAction.Fire({ Op = "Launder", Amount = amount })
+			end,
+		})
+	end
+	return {
+		Title = "The Fence",
+		Subtitle = `Dirty {Format.Money(state.DirtyCash)} · daily room {Format.Money(remaining)}`,
 		Items = items,
 	}
 end
@@ -346,6 +399,7 @@ function MenuController:Init()
 	MenuController.Register("Dealer", dealer)
 	MenuController.Register("BlackMarket", blackMarket)
 	MenuController.Register("Armory", armory)
+	MenuController.Register("Fence", fence)
 end
 
 function MenuController:Start()

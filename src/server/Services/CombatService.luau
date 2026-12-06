@@ -58,6 +58,8 @@ local downed: Signal.Signal<Player, Player?> = Signal.new()
 local arrested: Signal.Signal<Player, Player> = Signal.new()
 local killed: Signal.Signal<Player, Player?> = Signal.new()
 local damaged: Signal.Signal<Player, Player, number> = Signal.new()
+-- Models with attribute Damageable=true (convoy trucks, cameras…) hit by weapons.
+local structureDamaged: Signal.Signal<Model, number, Player> = Signal.new()
 
 local CombatService = {}
 CombatService.Name = "CombatService"
@@ -76,6 +78,7 @@ CombatService.Downed = downed
 CombatService.Arrested = arrested
 CombatService.Killed = killed
 CombatService.Damaged = damaged
+CombatService.StructureDamaged = structureDamaged
 
 local function runtime(player: Player): Runtime
 	local existing = runtimes[player]
@@ -332,7 +335,7 @@ local function rayToSegment(origin: Vector3, direction: Vector3, maxT: number, a
 	return best, bestT
 end
 
-type Hit = { Player: Player?, Position: Vector3, Headshot: boolean, Vehicle: Model? }
+type Hit = { Player: Player?, Position: Vector3, Headshot: boolean, Vehicle: Model?, Structure: Model? }
 
 local function trace(shooter: Player, origin: Vector3, direction: Vector3, range: number, shotAt: number): Hit
 	local params = RaycastParams.new()
@@ -377,13 +380,22 @@ local function trace(shooter: Player, origin: Vector3, direction: Vector3, range
 
 	local position = origin + direction * bestT
 	local vehicle: Model? = nil
+	local structure: Model? = nil
 	if not bestPlayer and worldHit then
 		local model = worldHit.Instance:FindFirstAncestorWhichIsA("Model")
 		if model and VehicleService.GetFromModel(model) then
 			vehicle = model
 		end
+		local current = worldHit.Instance:FindFirstAncestorWhichIsA("Model")
+		while current do
+			if current:GetAttribute("Damageable") then
+				structure = current
+				break
+			end
+			current = current:FindFirstAncestorWhichIsA("Model")
+		end
 	end
-	return { Player = bestPlayer, Position = position, Headshot = headshot, Vehicle = vehicle }
+	return { Player = bestPlayer, Position = position, Headshot = headshot, Vehicle = vehicle, Structure = structure }
 end
 
 local function spreadDirection(direction: Vector3, degrees: number, rng: Random): Vector3
@@ -464,6 +476,8 @@ local function onFire(player: Player, request: { Origin: Vector3, Direction: Vec
 					end
 				end
 			end
+		elseif hit.Structure and definition.VehicleDamage > 0 then
+			structureDamaged:Fire(hit.Structure, definition.VehicleDamage, player)
 		elseif hit.Vehicle and definition.VehicleDamage > 0 then
 			local vehicleState = VehicleService.GetFromModel(hit.Vehicle)
 			if vehicleState then

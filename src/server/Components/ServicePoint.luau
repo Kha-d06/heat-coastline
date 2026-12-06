@@ -132,4 +132,13 @@ ServicePoint.Wardrobe = define(Tags.Wardrobe, function(part, cleaner)
 	end)
 end)
 
+ServicePoint.Fence = define(Tags.Fence, function(part, cleaner)
+	local p = cleaner:Add(prompt(part, "Fence", "Fence", 0))
+	cleaner:Connect(p.Triggered, function(player: Player)
+		if player:GetAttribute("Team") == "Criminal" then
+			Net.OpenMenu.Fire(player, { Kind = "Fence", Context = "" })
+		end
+	end)
+end)
+
 return ServicePoint

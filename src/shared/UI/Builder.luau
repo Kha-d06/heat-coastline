@@ -733,11 +733,110 @@ function Builder.BuildMenu(): ScreenGui
 	return gui
 end
 
+-- Minigame: centred glass panel used by heist hacks / timing locks.
+function Builder.BuildMinigame(): ScreenGui
+	local gui = screen("Minigame", 20)
+	local panel = glass("Panel", {
+		Parent = gui,
+		Visible = false,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(420, 260),
+		Padding = 18,
+		Corner = "Large",
+	})
+	label("Title", {
+		Parent = panel,
+		Size = UDim2.new(1, 0, 0, 26),
+		Text = "",
+		Tokens = { TextColor3 = "Text.Primary", FontFace = "Display", TextSize = "Title" },
+	})
+	label("Prompt", {
+		Parent = panel,
+		Position = UDim2.fromOffset(0, 30),
+		Size = UDim2.new(1, 0, 0, 20),
+		Text = "",
+		Tokens = { TextColor3 = "Text.Secondary", FontFace = "Body", TextSize = "Caption" },
+	})
+	label("Display", {
+		Parent = panel,
+		Position = UDim2.fromOffset(0, 60),
+		Size = UDim2.new(1, 0, 0, 60),
+		Text = "",
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Tokens = { TextColor3 = "Accent.Cyan", FontFace = "Mono", TextSize = "Display" },
+	})
+	make("Frame", {
+		Name = "Track",
+		Parent = panel,
+		Visible = false,
+		Position = UDim2.fromOffset(0, 136),
+		Size = UDim2.new(1, 0, 0, 18),
+		BackgroundTransparency = 0,
+		Tokens = { BackgroundColor3 = "Surface.GlassHi" },
+		Corner = "Pill",
+		Children = {
+			make("Frame", {
+				Name = "Zone",
+				Size = UDim2.fromScale(0.2, 1),
+				BackgroundTransparency = 0.2,
+				Tokens = { BackgroundColor3 = "Status.Ok" },
+				Corner = "Pill",
+			}),
+			make("Frame", {
+				Name = "Needle",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0, 0.5),
+				Size = UDim2.new(0, 4, 1, 10),
+				BackgroundTransparency = 0,
+				Tokens = { BackgroundColor3 = "Accent.Pink" },
+			}),
+		},
+	})
+	make("Frame", {
+		Name = "Input",
+		Parent = panel,
+		Visible = false,
+		Position = UDim2.fromOffset(0, 136),
+		Size = UDim2.new(1, 0, 0, 40),
+		Children = {
+			make("TextBox", {
+				Name = "Box",
+				Size = UDim2.new(1, -96, 1, 0),
+				PlaceholderText = "Enter code",
+				Text = "",
+				ClearTextOnFocus = true,
+				BackgroundTransparency = 0,
+				Tokens = { BackgroundColor3 = "Surface.GlassHi", TextColor3 = "Text.Primary", FontFace = "Mono" },
+				Corner = "Small",
+				Padding = 8,
+			}),
+			button("Submit", "ENTER", {
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.fromScale(1, 0),
+				Size = UDim2.new(0, 88, 1, 0),
+				Tokens = { BackgroundColor3 = "Accent.Pink", TextColor3 = "Text.Primary", FontFace = "Title" },
+			}),
+		},
+	})
+	label("Timer", {
+		Parent = panel,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.new(1, 0, 0, 20),
+		Text = "",
+		Tokens = { TextColor3 = "Text.Secondary", FontFace = "Mono", TextSize = "Caption" },
+	})
+	ThemeApply.ApplyTree(gui)
+	return gui
+end
+
 -- Builders registered per screen.
 Builder.Screens = {
 	HUD = Builder.BuildHud,
 	Overlay = Builder.BuildOverlay,
 	Menu = Builder.BuildMenu,
+	Minigame = Builder.BuildMinigame,
 } :: { [string]: () -> ScreenGui }
 
 -- Idempotent: replaces any existing screen with the same name under `parent`.
