@@ -354,3 +354,36 @@ event DuffelUpgrade {
 	Call: SingleSync,
 	Data: u8
 }
+
+-- ── Inter-city jobs (Phase 6) ────────────────────────────────────
+struct JobAcceptRequest {
+	Job: string(..32),
+	Depot: string(..32),
+}
+struct JobStatus {
+	Job: string(..32),
+	Title: string(..40),
+	Objective: string(..80),
+	Detail: string(..60),
+	Destination: vector,
+	Deadline: f64,
+	Active: boolean,
+}
+event JobAccept {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: JobAcceptRequest
+}
+event JobCancel {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: u8
+}
+event JobUpdate {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: JobStatus
+}

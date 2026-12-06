@@ -141,4 +141,19 @@ ServicePoint.Fence = define(Tags.Fence, function(part, cleaner)
 	end)
 end)
 
+ServicePoint.JobDepot = define(Tags.JobDepot, function(part, cleaner)
+	local name = part:GetAttribute("DisplayName")
+	local p = cleaner:Add(prompt(part, "Job board", if type(name) == "string" then name else "Depot", 0))
+	cleaner:Connect(p.Triggered, function(player: Player)
+		local depotId = part:GetAttribute("DepotId")
+		local region = part:GetAttribute("Region")
+		if type(depotId) == "string" then
+			Net.OpenMenu.Fire(player, {
+				Kind = "JobBoard",
+				Context = `{depotId}|{if type(region) == "string" then region else ""}`,
+			})
+		end
+	end)
+end)
+
 return ServicePoint

@@ -12,6 +12,8 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 
 local Heists = require(ReplicatedStorage.Shared.Config.Heists)
+local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
+local JobTypes = require(ReplicatedStorage.Shared.Types.Jobs)
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
@@ -370,6 +372,57 @@ local function fence(_context: string): Spec?
 	}
 end
 
+local function jobBoard(context: string): Spec?
+	local state = StateController.Get()
+	if not state then
+		return nil
+	end
+	local depotId, region = string.match(context, "^([^|]*)|(.*)$")
+	if not depotId then
+		return nil
+	end
+	local team = player:GetAttribute("Team")
+	local now = workspace:GetServerTimeNow()
+	local cooldowns: { [string]: number } = {}
+	for _, entry in state.JobCooldowns do
+		cooldowns[entry.Id] = entry.Value
+	end
+	local list: { JobTypes.JobDefinition } = {}
+	for _, definition in Jobs do
+		if region == "" or definition.OriginRegion == region then
+			table.insert(list, definition)
+		end
+	end
+	table.sort(list, function(a: JobTypes.JobDefinition, b: JobTypes.JobDefinition): boolean
+		return a.BasePayout < b.BasePayout
+	end)
+	local items: { Item } = {}
+	for _, definition in list do
+		local cooldown = cooldowns[definition.Id]
+		local waiting = cooldown ~= nil and cooldown > now
+		local blocked = (not definition.Legal and team ~= "Criminal") or team == "Police"
+		local currency = if definition.PayoutCurrency == "DirtyCash" then " dirty" else ""
+		table.insert(items, {
+			Id = definition.Id,
+			Label = (if definition.Legal then "" else "⚠ ") .. definition.DisplayName,
+			Caption = `{definition.OriginRegion} → {definition.DestinationRegion} · {table.concat(definition.VehicleClasses, "/")}`,
+			Detail = if waiting
+				then Format.Duration((cooldown :: number) - now)
+				else `{Format.Money(definition.BasePayout)}{currency}`,
+			Disabled = waiting or blocked,
+			OnPick = function()
+				Net.JobAccept.Fire({ Job = definition.Id, Depot = depotId :: string })
+				MenuController.Close()
+			end,
+		})
+	end
+	return {
+		Title = "Job Board",
+		Subtitle = if region ~= "" then `Depot · {region}` else "Depot",
+		Items = items,
+	}
+end
+
 local function armory(_context: string): Spec?
 	local kit = Weapons.Combat.PoliceLoadout
 	local items: { Item } = {}
@@ -400,6 +453,7 @@ function MenuController:Init()
 	MenuController.Register("BlackMarket", blackMarket)
 	MenuController.Register("Armory", armory)
 	MenuController.Register("Fence", fence)
+	MenuController.Register("JobBoard", jobBoard)
 end
 
 function MenuController:Start()
