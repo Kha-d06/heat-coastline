@@ -1,0 +1,14 @@
+[package]
+name = "heatcoastline/game"
+version = "0.1.0"
+registry = "https://github.com/UpliftGames/wally-index"
+realm = "shared"
+private = true
+
+[dependencies]
+Trove = "sleitnick/trove@1.8.0"
+Promise = "evaera/promise@4.0.0"
+
+[server-dependencies]
+# lm-loleris/profilestore (session-locked player data)
+ProfileStore = "lm-loleris/profilestore@1.0.3"

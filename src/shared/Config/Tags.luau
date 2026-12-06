@@ -1,0 +1,37 @@
+--!strict
+-- Every CollectionService tag used in Studio. Never hard-code tag strings elsewhere.
+
+local Tags = table.freeze({
+	-- Debug
+	StreamProbe = "StreamProbe",
+
+	-- World & highway network
+	RegionVolume = "RegionVolume",
+	RoadNode = "RoadNode",
+	SpeedTrap = "SpeedTrap",
+	TollGate = "TollGate",
+	FuelPump = "FuelPump",
+	RepairBay = "RepairBay",
+	ModShop = "ModShop",
+	Dealership = "Dealership",
+	ParkedVehicleSpawn = "ParkedVehicleSpawn",
+	Vehicle = "Vehicle",
+
+	-- Jobs & logistics
+	JobDepot = "JobDepot",
+
+	-- Cruising & racing
+	MeetupZone = "MeetupZone",
+	RaceStart = "RaceStart",
+	RaceCheckpoint = "RaceCheckpoint",
+
+	-- Robberies & heists
+	RobberyTarget = "RobberyTarget",
+	SecurityCamera = "SecurityCamera",
+	LaserGrid = "LaserGrid",
+	HackPanel = "HackPanel",
+	DisplayCase = "DisplayCase",
+	Fence = "Fence",
+})
+
+return Tags

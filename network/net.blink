@@ -1,0 +1,199 @@
+-- HEAT: Coastline network contract.
+-- Single source of truth for every RemoteEvent. Regenerate with: ./scripts/setup.sh
+-- Domains are added per phase (vehicle, combat, wanted, heist, jobs, racing, phone, world).
+
+option ClientOutput = "../src/client/Net.luau"
+option ServerOutput = "../src/server/Net.luau"
+
+-- ── Session (Phase 0) ─────────────────────────────────────────────
+enum InputPlatform = { Keyboard, Gamepad, Touch }
+enum NotifyKind = { Info, Success, Warning, Danger }
+
+struct ClientInfo {
+	Platform: InputPlatform,
+}
+
+struct Notice {
+	Kind: NotifyKind,
+	Text: string(..120),
+}
+
+-- Client -> Server: client controllers finished booting.
+event ClientReady {
+	from: Client,
+	type: Reliable,
+	call: SingleSync,
+	data: ClientInfo
+}
+
+-- Server -> Client: toast notification (rendered by HUD in Phase 1).
+event Notify {
+	from: Server,
+	type: Reliable,
+	call: SingleSync,
+	data: Notice
+}
+
+-- ── Player state (Phase 1) ────────────────────────────────────────
+enum TeamChoice = { Criminal, Police }
+enum RoadClass = { Highway, Bridge, Tunnel, Arterial, Street, Alley, Dirt }
+
+struct ModLevels {
+	Engine: u8,
+	Brakes: u8,
+	Handling: u8,
+	Nitro: u8,
+	Armor: u8,
+}
+
+struct VehicleEntry {
+	Uid: string(..16),
+	Model: string(..32),
+	Color: string(..24),
+	Wrap: string(..32),
+	Plate: string(..12),
+	Health: u8,
+	Fuel: u8,
+	Mods: ModLevels,
+}
+
+struct CountEntry {
+	Id: string(..32),
+	Count: u16,
+}
+
+struct TimeEntry {
+	Id: string(..32),
+	Value: f64,
+}
+
+-- Private, owner-only snapshot. Public bits (team, ranks, stars) are Player attributes.
+struct PrivateState {
+	Cash: f64,
+	DirtyCash: f64,
+	CriminalRep: u32,
+	PoliceRep: u32,
+	DriverRep: u32,
+	Infamy: u8,
+	Vehicles: VehicleEntry[..64],
+	Weapons: string(..24)[..32],
+	Primary: string(..24),
+	Sidearm: string(..24),
+	Utility: string(..24),
+	Tools: CountEntry[..32],
+	DuffelTier: u8,
+	DuffelValue: u32,
+	DuffelCapacity: u32,
+	Properties: string(..32)[..16],
+	HomeProperty: string(..32),
+	Outfit: u8,
+	Wraps: string(..32)[..64],
+	Badges: string(..32)[..64],
+	Badge: string(..32),
+	Crew: string(..24),
+	LaunderedToday: f64,
+	LaunderCap: f64,
+	RaceBest: TimeEntry[..32],
+	JobCooldowns: TimeEntry[..32],
+}
+
+struct RoadNodeData {
+	Id: u16,
+	Position: vector,
+	Class: RoadClass,
+	Links: u16[..8],
+}
+
+event StateSync {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: PrivateState
+}
+
+event RequestTeam {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: TeamChoice
+}
+
+event RoadGraphSync {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: RoadNodeData[..2048]
+}
+
+-- ── Vehicles & world services (Phase 2) ──────────────────────────
+enum VehicleSignalKind = { Horn, Headlights, Siren, NitroStart, NitroStop }
+enum ModCategory = { Engine, Brakes, Handling, Nitro, Armor, Respray, Plate, Repair, Refuel }
+enum MenuKind = { ModShop, Dealer, BlackMarket, Fence, Wardrobe, Property, JobBoard, RaceBoard }
+
+struct ModRequest {
+	Category: ModCategory,
+	Value: string(..24),
+}
+
+struct MenuOpen {
+	Kind: MenuKind,
+	Context: string(..48),
+}
+
+event VehicleSignal {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: VehicleSignalKind
+}
+
+event GarageSummon {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: string(..16)
+}
+
+event VehicleBuy {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: string(..32)
+}
+
+event ModShopPurchase {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: ModRequest
+}
+
+event RadioSetStation {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: string(..32)
+}
+
+event RadioSetAux {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: u16[..20]
+}
+
+-- Server -> Client: your summoned vehicle is ready here (client sets GPS).
+event VehicleReady {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: vector
+}
+
+-- Server -> Client: open a contextual menu (mod shop, dealer, fence, ...).
+event OpenMenu {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: MenuOpen
+}

@@ -1,0 +1,12 @@
+# Generated / installed
+Packages/
+ServerPackages/
+sourcemap.json
+globalTypes.d.luau
+src/client/Net.luau
+src/server/Net.luau
+# Studio
+*.rbxl.lock
+*.rbxlx.lock
+.DS_Store
+roblox.yml
