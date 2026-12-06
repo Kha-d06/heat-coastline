@@ -120,6 +120,14 @@ local Definitions: { [string]: HeistDefinition } = {
 	},
 }
 
+export type ToolDefinition = { DisplayName: string, Price: number, RankRequired: number, Max: number, Caption: string }
+
+-- Black Market heist tools (clean cash, stored in PlayerData.Tools counts).
+local Tools: { [string]: ToolDefinition } = {
+	Keycard = { DisplayName = "Cloned keycard", Price = 3500, RankRequired = 3, Max = 3, Caption = "Skips a hack panel" },
+	Jammer = { DisplayName = "Camera jammer", Price = 2000, RankRequired = 2, Max = 3, Caption = "Blinds cameras near you for 60s (K)" },
+}
+
 return table.freeze({
 	Definitions = Definitions,
 	DuffelTiers = table.freeze({
@@ -128,6 +136,10 @@ return table.freeze({
 		{ Capacity = 25000, Price = 22000 },
 		{ Capacity = 50000, Price = 60000 },
 	}),
+	Tools = Tools,
+	CameraDisabledSeconds = 120,
+	JammerRadius = 90,
+	JammerSeconds = 60,
 	DefaultHoldSeconds = 3,
 	DefaultLootValue = 800,
 	LaserPeriod = 3,

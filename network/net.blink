@@ -504,3 +504,17 @@ event PhoneLaunder {
 	Call: SingleSync,
 	Data: u32
 }
+
+-- ── Heist tools (Phase 11) ───────────────────────────────────────
+event ToolBuy {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: string(..24)
+}
+event ToolUse {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: string(..24)
+}

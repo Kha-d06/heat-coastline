@@ -1,6 +1,8 @@
 --!strict
--- HeistController — heist objective/alarm presentation from Net.HeistUpdate.
+-- HeistController — heist objective/alarm presentation from Net.HeistUpdate; K uses a jammer.
 
+
+local ContextActionService = game:GetService("ContextActionService")
 
 local CameraController = require(script.Parent.CameraController)
 local HudController = require(script.Parent.HudController)
@@ -16,6 +18,14 @@ local current: string? = nil
 local wasLoud = false
 
 function HeistController:Start()
+	-- K: use a camera jammer (Black Market tool).
+	ContextActionService:BindAction("HC_Jammer", function(_, state)
+		if state == Enum.UserInputState.Begin then
+			Net.ToolUse.Fire("Jammer")
+		end
+		return Enum.ContextActionResult.Pass
+	end, false, Enum.KeyCode.K)
+
 	Net.HeistUpdate.On(function(status)
 		if status.Active then
 			if current ~= status.Heist then

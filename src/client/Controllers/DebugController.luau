@@ -34,6 +34,7 @@ local CONTROLS: { [string]: { { string } } } = {
 		{ "1v1 race", "Flash lights (L) twice at a driver · Y/N to answer" },
 		{ "Police", "G spike strip · B roadblock · P accept dispatch" },
 		{ "Jobs / races", "J cancel job · Backspace leave race" },
+		{ "Heists", "E interact · T trunk stash · K camera jammer" },
 		{ "Debug", "F3 performance overlay" },
 	},
 	Gamepad = {

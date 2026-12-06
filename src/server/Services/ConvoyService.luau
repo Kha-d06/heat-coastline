@@ -199,11 +199,12 @@ end
 function ConvoyService:Init() end
 
 function ConvoyService:Start()
-	CombatService.StructureDamaged:Connect(function(model: Model, amount: number, attacker: Player)
+	CombatService.StructureDamaged:Connect(function(model: Instance, amount: number, attacker: Player)
 		local run = active
 		if not run or run.Model ~= model or run.Disabled then
 			return
 		end
+		local truck = run.Model
 		if not TeamService.IsCriminal(attacker) then
 			return
 		end
@@ -214,7 +215,7 @@ function ConvoyService:Start()
 				Kind = "HeistAlarm",
 				Offender = attacker,
 				Source = "Alarm",
-				Position = model:GetPivot().Position,
+				Position = truck:GetPivot().Position,
 				HeatBonus = Heists.Definitions.ArmoredConvoy.HeatBonus,
 				OccurredAt = workspace:GetServerTimeNow(),
 			})

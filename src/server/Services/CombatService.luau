@@ -59,8 +59,8 @@ local downed: Signal.Signal<Player, Player?> = Signal.new()
 local arrested: Signal.Signal<Player, Player?> = Signal.new()
 local killed: Signal.Signal<Player, Player?> = Signal.new()
 local damaged: Signal.Signal<Player, Player, number> = Signal.new()
--- Models with attribute Damageable=true (convoy trucks, cameras…) hit by weapons.
-local structureDamaged: Signal.Signal<Model, number, Player> = Signal.new()
+-- Parts/models with attribute Damageable=true (convoy trucks, AI units, cameras) hit by weapons.
+local structureDamaged: Signal.Signal<Instance, number, Player> = Signal.new()
 
 local CombatService = {}
 CombatService.Name = "CombatService"
@@ -363,7 +363,7 @@ local function rayToSegment(origin: Vector3, direction: Vector3, maxT: number, a
 	return best, bestT
 end
 
-type Hit = { Player: Player?, Position: Vector3, Headshot: boolean, Vehicle: Model?, Structure: Model? }
+type Hit = { Player: Player?, Position: Vector3, Headshot: boolean, Vehicle: Model?, Structure: Instance? }
 
 local function trace(shooter: Player, origin: Vector3, direction: Vector3, range: number, shotAt: number): Hit
 	local params = RaycastParams.new()
@@ -408,13 +408,16 @@ local function trace(shooter: Player, origin: Vector3, direction: Vector3, range
 
 	local position = origin + direction * bestT
 	local vehicle: Model? = nil
-	local structure: Model? = nil
+	local structure: Instance? = nil
 	if not bestPlayer and worldHit then
 		local model = worldHit.Instance:FindFirstAncestorWhichIsA("Model")
 		if model and VehicleService.GetFromModel(model) then
 			vehicle = model
 		end
-		local current = worldHit.Instance:FindFirstAncestorWhichIsA("Model")
+		if worldHit.Instance:GetAttribute("Damageable") then
+			structure = worldHit.Instance
+		end
+		local current = if structure then nil else worldHit.Instance:FindFirstAncestorWhichIsA("Model")
 		while current do
 			if current:GetAttribute("Damageable") then
 				structure = current

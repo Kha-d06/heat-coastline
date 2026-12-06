@@ -313,6 +313,23 @@ local function blackMarket(_context: string): Spec?
 			end,
 		})
 	end
+	local toolCounts: { [string]: number } = {}
+	for _, entry in state.Tools do
+		toolCounts[entry.Id] = entry.Count
+	end
+	for id, tool in Heists.Tools do
+		local owned = toolCounts[id] or 0
+		table.insert(items, {
+			Id = `Tool_{id}`,
+			Label = `{tool.DisplayName} ({owned}/{tool.Max})`,
+			Caption = tool.Caption,
+			Detail = if myRank < tool.RankRequired then `Rank {tool.RankRequired}` else Format.Money(tool.Price),
+			Disabled = owned >= tool.Max or myRank < tool.RankRequired or state.Cash < tool.Price,
+			OnPick = function()
+				Net.ToolBuy.Fire(id)
+			end,
+		})
+	end
 	local nextTier = state.DuffelTier + 1
 	local tier = Heists.DuffelTiers[nextTier]
 	if tier then

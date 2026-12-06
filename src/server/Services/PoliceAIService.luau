@@ -301,7 +301,7 @@ function PoliceAIService:Start()
 		return
 	end
 	WantedService.AddObserver(observer)
-	CombatService.StructureDamaged:Connect(function(model: Model, amount: number, attacker: Player)
+	CombatService.StructureDamaged:Connect(function(model: Instance, amount: number, attacker: Player)
 		for _, unit in units do
 			if unit.Model == model then
 				unit.Humanoid:TakeDamage(amount * 3)

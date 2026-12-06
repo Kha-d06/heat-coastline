@@ -21,6 +21,7 @@ local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local Signal = require(ReplicatedStorage.Shared.Core.Signal)
 local Minigame = require(ReplicatedStorage.Shared.World.Minigame)
 local CrimeService = require(script.Parent.CrimeService)
+local HeistToolService = require(script.Parent.HeistToolService)
 local LootService = require(script.Parent.LootService)
 local PlayerSessionService = require(script.Parent.PlayerSessionService)
 local RankService = require(script.Parent.RankService)
@@ -74,7 +75,7 @@ local escaped: Signal.Signal<Player, Site> = Signal.new()
 
 local HeistService = {}
 HeistService.Name = "HeistService"
-HeistService.Dependencies = { "CrimeService", "LootService", "PlayerSessionService", "RankService", "TeamService" }
+HeistService.Dependencies = { "CrimeService", "HeistToolService", "LootService", "PlayerSessionService", "RankService", "TeamService" }
 HeistService.Started = started
 HeistService.Ended = ended
 HeistService.Escaped = escaped
@@ -327,6 +328,11 @@ local function complete(site: Site, target: Target, player: Player)
 			laser:SetAttribute("Disabled", true)
 			laser.Transparency = 1
 		end
+		for _, descendant in site.Model:GetDescendants() do
+			if descendant:IsA("BasePart") and descendant:HasTag(Tags.SecurityCamera) then
+				HeistToolService.DisableCamera(descendant, site.Definition.TimeLimit)
+			end
+		end
 		notify(player, "Success", "Security bypassed")
 	elseif stage.Kind == "Drill" then
 		target.Part.Transparency = 1
@@ -439,7 +445,12 @@ local function onAction(site: Site, target: Target, player: Player)
 	join(site, player)
 	local stage = site.Definition.Stages[target.Stage]
 	if stage.Kind == "Hack" then
-		issueMinigame(site, target, player)
+		if HeistToolService.Consume(player, "Keycard") then
+			notify(player, "Success", "Keycard accepted")
+			complete(site, target, player)
+		else
+			issueMinigame(site, target, player)
+		end
 	elseif stage.Kind == "Drill" then
 		startDrill(site, target)
 	else
