@@ -15,6 +15,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Cosmetics = require(ReplicatedStorage.Shared.Config.Cosmetics)
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 
 type Definition = Vehicles.VehicleDefinition
@@ -249,6 +250,21 @@ function VehicleFactory.Recolor(model: Model, colorName: string)
 		end
 	end
 	model:SetAttribute("Color", colorName)
+end
+
+-- Cosmetic wrap: chassis material + accent tint. "" restores the paint finish.
+function VehicleFactory.ApplyWrap(model: Model, wrapId: string)
+	local wrap = Cosmetics.Wraps[wrapId]
+	local chassis = model:FindFirstChild("Chassis")
+	local underglow = model:FindFirstChild("Underglow")
+	if chassis and chassis:IsA("BasePart") then
+		chassis.Material = if wrap then wrap.Material else Enum.Material.SmoothPlastic
+	end
+	if underglow and underglow:IsA("BasePart") then
+		local paint = Vehicles.Colors[tostring(model:GetAttribute("Color"))]
+		underglow.Color = if wrap then wrap.Accent elseif paint then paint else underglow.Color
+	end
+	model:SetAttribute("Wrap", if wrap then wrapId else nil)
 end
 
 function VehicleFactory.SetPlate(model: Model, plate: string)

@@ -17,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
+local LiveEvent = require(ReplicatedStorage.Shared.World.LiveEvent)
 local Tags = require(ReplicatedStorage.Shared.Config.Tags)
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 local JobTypes = require(ReplicatedStorage.Shared.Types.Jobs)
@@ -449,7 +450,7 @@ end
 
 local function deliver(run: Run)
 	local definition = run.Definition
-	local amount = payout(run)
+	local amount = math.floor(payout(run) * LiveEvent.Multiplier("JobPay"))
 	EconomyService.Add(run.Player, definition.PayoutCurrency, amount, `job:{definition.Id}`)
 	RankService.AddRep(run.Player, definition.Rep.Track, definition.Rep.Amount)
 	DataService.Update(run.Player, function(data)

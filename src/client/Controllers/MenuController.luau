@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 
+local Cosmetics = require(ReplicatedStorage.Shared.Config.Cosmetics)
 local Game = require(ReplicatedStorage.Shared.Config.Game)
 local Heists = require(ReplicatedStorage.Shared.Config.Heists)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
@@ -177,6 +178,7 @@ local function modShop(context: string): Spec?
 	end
 	local definition = Vehicles.Definitions[entry.Model]
 	local items: { Item } = {}
+	local vip = Players.LocalPlayer:GetAttribute("VIP") == true
 	local function buy(category: Net.ModCategory, value: string)
 		return function()
 			Net.ModShopPurchase.Fire({ Category = category, Value = value })
@@ -219,10 +221,27 @@ local function modShop(context: string): Spec?
 			Id = `Color_{name}`,
 			Label = `Respray: {name}`,
 			Caption = if name == entry.Color then "Current colour" else "Breaks your wanted vehicle profile if unseen",
-			Detail = Format.Money(Vehicles.Mods.ResprayPrice),
-			Disabled = name == entry.Color or state.Cash < Vehicles.Mods.ResprayPrice,
+			Detail = if vip then "Free (VIP)" else Format.Money(Vehicles.Mods.ResprayPrice),
+			Disabled = name == entry.Color or (not vip and state.Cash < Vehicles.Mods.ResprayPrice),
 			OnPick = buy("Respray", name),
 		})
+	end
+
+	for _, wrapId in state.Wraps do
+		local wrap = Cosmetics.Wraps[wrapId]
+		if wrap then
+			table.insert(items, {
+				Id = `Wrap_{wrapId}`,
+				Label = `Wrap: {wrap.DisplayName}`,
+				Caption = if entry.Wrap == wrapId then "Applied" else wrap.Caption,
+				Detail = "Free",
+				Disabled = entry.Wrap == wrapId,
+				OnPick = buy("Wrap", wrapId),
+			})
+		end
+	end
+	if entry.Wrap ~= "" then
+		table.insert(items, { Id = "Wrap_None", Label = "Remove wrap", Detail = "Free", OnPick = buy("Wrap", "") })
 	end
 
 	return {

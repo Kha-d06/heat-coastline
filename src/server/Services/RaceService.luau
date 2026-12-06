@@ -21,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Game = require(ReplicatedStorage.Shared.Config.Game)
+local LiveEvent = require(ReplicatedStorage.Shared.World.LiveEvent)
 local Racing = require(ReplicatedStorage.Shared.Config.Racing)
 local Tags = require(ReplicatedStorage.Shared.Config.Tags)
 local Driving = require(ReplicatedStorage.Shared.Types.Driving)
@@ -257,7 +258,8 @@ local function conclude(race: Race)
 		local time = racer.Finished
 		local prize = 0
 		if time and not racer.Disqualified then
-			prize = prizes[place] or 0
+			local base: number = prizes[place] or 0
+			prize = math.floor(base * LiveEvent.Multiplier("RacePrize"))
 			if place == 1 then
 				prize += race.Pot -- entry fees / wagers go to the winner
 			end

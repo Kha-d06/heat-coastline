@@ -17,6 +17,7 @@ local Racing = require(ReplicatedStorage.Shared.Config.Racing)
 local Tags = require(ReplicatedStorage.Shared.Config.Tags)
 local EconomyService = require(script.Parent.EconomyService)
 local PlayerSessionService = require(script.Parent.PlayerSessionService)
+local LiveEvent = require(ReplicatedStorage.Shared.World.LiveEvent)
 local RankService = require(script.Parent.RankService)
 local VehicleService = require(script.Parent.VehicleService)
 local Net = require(script.Parent.Parent.Net)
@@ -72,8 +73,8 @@ local function tickConvoys()
 				local earned = convoyMinutesEarned[player] or 0
 				if earned < Cruise.ConvoyMaxBonusMinutesPerSession then
 					convoyMinutesEarned[player] = earned + 1
-					RankService.AddRep(player, "Driver", Cruise.ConvoyRepPerMinute)
-					EconomyService.Add(player, "Cash", Cruise.ConvoyCashPerMinute, "convoy")
+					RankService.AddRep(player, "Driver", Cruise.ConvoyRepPerMinute * LiveEvent.Multiplier("CruiseRep"))
+					EconomyService.Add(player, "Cash", math.floor(Cruise.ConvoyCashPerMinute * LiveEvent.Multiplier("CruiseCash")), "convoy")
 				end
 			end
 		else

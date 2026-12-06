@@ -102,6 +102,25 @@ local Definitions: { [string]: HeistDefinition } = {
 			{ Kind = "Escape", Objective = "Get the cargo off the docks" },
 		},
 	},
+	-- A vault heist that happens to be in a casino — no gambling mechanics anywhere.
+	Casino = {
+		Id = "Casino",
+		DisplayName = "The Gilded Tide Casino",
+		Crime = "HeistAlarm",
+		HeatBonus = 20,
+		MinPolice = 0,
+		CooldownSeconds = 2400,
+		TimeLimit = 720,
+		EscapeRadius = 500,
+		Rep = 600,
+		Stages = {
+			{ Kind = "Hack", Objective = "Spoof the security office (cameras loop)", Minigame = "Hack", Difficulty = 3 },
+			{ Kind = "Hack", Objective = "Crack the cage timing lock", Minigame = "Timing", Difficulty = 3 },
+			{ Kind = "Drill", Objective = "Drill the counting-room vault — hold the floor", Seconds = 60, Loud = true },
+			{ Kind = "Grab", Objective = "Bag the cash carts", Required = 4 },
+			{ Kind = "Escape", Objective = "Escape the Beachfront strip" },
+		},
+	},
 	ArmoredConvoy = {
 		Id = "ArmoredConvoy",
 		DisplayName = "Armored Convoy",

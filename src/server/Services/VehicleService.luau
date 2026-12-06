@@ -69,6 +69,7 @@ export type SpawnParams = {
 	CFrame: CFrame,
 	Kind: Kind,
 	Color: string?,
+	Wrap: string?,
 	Plate: string?,
 	Owner: Player?,
 	RecordUid: string?,
@@ -567,6 +568,9 @@ function VehicleService.Spawn(params: SpawnParams): VehicleState
 	local definition = params.Definition
 	local plate = params.Plate or string.upper(string.sub(HttpService:GenerateGUID(false), 1, 6))
 	local model = VehicleFactory.Build(definition, params.Color or "Pearl", plate, params.CFrame)
+	if params.Wrap and params.Wrap ~= "" then
+		VehicleFactory.ApplyWrap(model, params.Wrap)
+	end
 	local id = HttpService:GenerateGUID(false)
 	local cleaner = Cleanup.new()
 	cleaner:Add(model)

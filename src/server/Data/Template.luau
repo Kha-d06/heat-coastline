@@ -4,7 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Data = require(ReplicatedStorage.Shared.Types.Data)
 local Economy = require(ReplicatedStorage.Shared.Config.Economy)
 
-local CURRENT_SCHEMA = 1
+local CURRENT_SCHEMA = 2
 
 local Template: Data.PlayerData = {
 	SchemaVersion = CURRENT_SCHEMA,
@@ -36,6 +36,7 @@ local Template: Data.PlayerData = {
 	JobCooldowns = {},
 	Laundered = { Day = 0, Amount = 0 },
 	Receipts = {},
+	Entitlements = {},
 	Stats = {},
 	Ledger = {},
 	Settings = {},

@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Heists = require(ReplicatedStorage.Shared.Config.Heists)
+local LiveEvent = require(ReplicatedStorage.Shared.World.LiveEvent)
 local Tags = require(ReplicatedStorage.Shared.Config.Tags)
 local Cleanup = require(ReplicatedStorage.Shared.Core.Cleanup)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
@@ -647,7 +648,7 @@ local function tick(dt: number)
 						local carrying = LootService.GetDuffel(player)
 						if carrying > 0 then
 							site.Escaped[player] = true
-							RankService.AddRep(player, "Criminal", site.Definition.Rep)
+							RankService.AddRep(player, "Criminal", site.Definition.Rep * LiveEvent.Multiplier("HeistRep"))
 							escaped:Fire(player, site)
 							Net.HeistUpdate.Fire(player, {
 								Heist = site.Definition.Id,

@@ -45,7 +45,8 @@ export type PlayerData = {
 	RaceBest: { [string]: number },
 	JobCooldowns: { [string]: number },
 	Laundered: { Day: number, Amount: number },
-	Receipts: { [string]: number },
+	Receipts: { [string]: number }, -- PurchaseId -> granted at (idempotent ProcessReceipt)
+	Entitlements: { [string]: boolean }, -- one-time product grants already delivered
 	Stats: { [string]: number },
 	Ledger: { LedgerEntry },
 	Settings: { [string]: number },

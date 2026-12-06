@@ -11,6 +11,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 
 local Tags = require(ReplicatedStorage.Shared.Config.Tags)
+local Cosmetics = require(ReplicatedStorage.Shared.Config.Cosmetics)
+local Products = require(ReplicatedStorage.Shared.Config.Products)
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 local Signal = require(ReplicatedStorage.Shared.Core.Signal)
 local RateLimiter = require(ReplicatedStorage.Shared.Util.RateLimiter)
@@ -136,7 +138,8 @@ local function purchase(player: Player, request: Net.ModRequest)
 		if not Vehicles.Colors[color] or color == "PoliceBlue" then
 			return
 		end
-		if not EconomyService.Spend(player, "Cash", Vehicles.Mods.ResprayPrice, "Respray") then
+		local free = Products.VIP.FreeRespray and player:GetAttribute("VIP") == true
+		if not free and not EconomyService.Spend(player, "Cash", Vehicles.Mods.ResprayPrice, "Respray") then
 			notify(player, "Warning", "Not enough cash")
 			return
 		end
@@ -146,6 +149,18 @@ local function purchase(player: Player, request: Net.ModRequest)
 		VehicleFactory.Recolor(state.Model, color)
 		notify(player, "Success", `Resprayed {color}`)
 		resprayed:Fire(player, state)
+		return
+	elseif category == "Wrap" then
+		local wrapId = request.Value
+		if wrapId ~= "" and not (Cosmetics.Wraps[wrapId] and data and data.Cosmetics.Wraps[wrapId]) then
+			notify(player, "Warning", "You don't own that wrap")
+			return
+		end
+		DataService.Update(player, function()
+			record.Wrap = wrapId
+		end)
+		VehicleFactory.ApplyWrap(state.Model, wrapId)
+		notify(player, "Success", if wrapId == "" then "Wrap removed" else `Applied {Cosmetics.Wraps[wrapId].DisplayName}`)
 		return
 	elseif category == "Plate" then
 		local plate = filterPlate(player, request.Value)

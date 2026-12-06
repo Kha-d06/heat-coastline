@@ -127,7 +127,7 @@ event RoadGraphSync {
 
 -- ── Vehicles & world services (Phase 2) ──────────────────────────
 enum VehicleSignalKind = { Horn, Headlights, Siren, NitroStart, NitroStop }
-enum ModCategory = { Engine, Brakes, Handling, Nitro, Armor, Respray, Plate, Repair, Refuel }
+enum ModCategory = { Engine, Brakes, Handling, Nitro, Armor, Respray, Plate, Repair, Refuel, Wrap }
 enum MenuKind = { ModShop, Dealer, BlackMarket, Armory, Fence, Wardrobe, Property, JobBoard, RaceBoard, Heist, Generic }
 
 struct ModRequest {

@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Game = require(ReplicatedStorage.Shared.Config.Game)
 local Tags = require(ReplicatedStorage.Shared.Config.Tags)
+local Products = require(ReplicatedStorage.Shared.Config.Products)
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 local Water = require(ReplicatedStorage.Shared.Config.Water)
 local RateLimiter = require(ReplicatedStorage.Shared.Util.RateLimiter)
@@ -22,6 +23,7 @@ local Net = require(script.Parent.Parent.Net)
 
 local MAX_GARAGE = 20
 local summonLimiter = RateLimiter.new(1, 1 / 8)
+local vipSummonLimiter = RateLimiter.new(Products.VIP.SummonBurst, Products.VIP.SummonRefillPerSecond)
 local buyLimiter = RateLimiter.new(3, 0.5)
 
 local GarageService = {}
@@ -119,6 +121,7 @@ function GarageService.Summon(player: Player, uid: string): boolean
 		CFrame = spawnAt,
 		Kind = "Personal",
 		Color = record.Color,
+		Wrap = record.Wrap,
 		Plate = record.Plate,
 		Owner = player,
 		RecordUid = uid,
@@ -192,7 +195,8 @@ end
 
 function GarageService:Start()
 	Net.GarageSummon.On(function(player, uid)
-		if summonLimiter:Allow(player) then
+		local limiter = if player:GetAttribute("VIP") == true then vipSummonLimiter else summonLimiter
+		if limiter:Allow(player) then
 			GarageService.Summon(player, uid)
 		else
 			notify(player, "Warning", "Summon is on cooldown")
