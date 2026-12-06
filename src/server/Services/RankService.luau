@@ -14,11 +14,15 @@ local DataService = require(script.Parent.DataService)
 export type Track = Economy.RepTrack
 
 local rankUp: Signal.Signal<Player, Track, number> = Signal.new()
+local repAdded: Signal.Signal<Player, Track, number> = Signal.new()
+local prestiged: Signal.Signal<Player, number> = Signal.new()
 
 local RankService = {}
 RankService.Name = "RankService"
 RankService.Dependencies = { "DataService" }
 RankService.RankUp = rankUp
+RankService.RepAdded = repAdded
+RankService.Prestiged = prestiged
 
 local function publish(player: Player)
 	local data = DataService.Get(player)
@@ -66,6 +70,7 @@ function RankService.AddRep(player: Player, track: Track, amount: number)
 	end)
 	local after = RankService.GetRank(player, track)
 	publish(player)
+	repAdded:Fire(player, track, math.floor(amount))
 	if after > before then
 		rankUp:Fire(player, track, after)
 	end
@@ -86,6 +91,7 @@ function RankService.Prestige(player: Player): boolean
 		mutable.Cosmetics.Badges[`Infamy{mutable.Infamy}`] = true
 	end)
 	publish(player)
+	prestiged:Fire(player, data.Infamy)
 	return true
 end
 

@@ -518,3 +518,112 @@ event ToolUse {
 	Call: SingleSync,
 	Data: string(..24)
 }
+
+-- ── Crews, turf, Infamy & seasons (Phase 13) ─────────────────────
+enum CrewOp = { Leave, Kick, Promote, Demote, Disband }
+enum BoardKind = { Players, Crews }
+struct CrewCreateRequest {
+	Name: string(..24),
+	Tag: string(..5),
+}
+struct CrewInviteData {
+	CrewId: string(..32),
+	Name: string(..24),
+	From: u32,
+}
+struct CrewAnswer {
+	CrewId: string(..32),
+	Accept: boolean,
+}
+struct CrewActionRequest {
+	Op: CrewOp,
+	Target: u32,
+}
+struct CrewMember {
+	UserId: u32,
+	Name: string(..32),
+	Role: string(..8),
+	Online: boolean,
+}
+struct CrewInfoData {
+	Id: string(..32),
+	Name: string(..24),
+	Tag: string(..5),
+	Role: string(..8),
+	Members: CrewMember[..12],
+}
+struct TurfEntry {
+	District: string(..24),
+	Owner: string(..24),
+	Points: u32,
+}
+struct BoardEntry {
+	Name: string(..32),
+	Value: f64,
+}
+struct SeasonBoardData {
+	Kind: BoardKind,
+	Season: u16,
+	EndsAt: f64,
+	Entries: BoardEntry[..10],
+}
+event CrewCreate {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: CrewCreateRequest
+}
+event CrewInviteSend {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: u32
+}
+event CrewInvite {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: CrewInviteData
+}
+event CrewRespond {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: CrewAnswer
+}
+event CrewAction {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: CrewActionRequest
+}
+event CrewInfo {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: CrewInfoData
+}
+event TurfInfo {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: TurfEntry[..16]
+}
+event SeasonBoardRequest {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: BoardKind
+}
+event SeasonBoard {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: SeasonBoardData
+}
+event PrestigeRequest {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: u8
+}

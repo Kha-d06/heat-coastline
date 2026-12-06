@@ -26,6 +26,8 @@ local Net = require(script.Parent.Parent.Net)
 local FENCE_RANGE = 25
 local limiter = RateLimiter.new(5, 1)
 local sold: Signal.Signal<Player, number> = Signal.new()
+-- Extra fence-rate bonuses (e.g. turf ownership): (player, fence) -> bonus fraction.
+local rateModifiers: { (player: Player, fence: BasePart) -> number } = {}
 
 local LootService = {}
 LootService.Name = "LootService"
@@ -34,6 +36,10 @@ LootService.Sold = sold
 
 local function notify(player: Player, kind: "Info" | "Success" | "Warning" | "Danger", text: string)
 	Net.Notify.Fire(player, { Kind = kind, Text = text })
+end
+
+function LootService.AddRateModifier(modifier: (player: Player, fence: BasePart) -> number)
+	table.insert(rateModifiers, modifier)
 end
 
 function LootService.GetDuffel(player: Player): (number, number)
@@ -121,6 +127,10 @@ local function onFence(player: Player, request: Net.FenceRequest)
 		end
 	else
 		local rate = Economy.FenceRate + crewBonus(player, fence)
+		for _, modifier in rateModifiers do
+			rate += modifier(player, fence)
+		end
+		rate = math.min(rate, 0.95)
 		local amount = if request.Amount <= 0 then EconomyService.GetBalance(player, "DirtyCash") else request.Amount
 		local clean = EconomyService.Launder(player, amount, rate, "fence-launder")
 		if clean > 0 then

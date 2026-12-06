@@ -1,0 +1,28 @@
+--!strict
+-- Crews / syndicates, turf and seasons.
+
+return table.freeze({
+	CreateCost = 25000,
+	CreateMinRank = 3, -- highest of criminal / police / driver rank
+	MaxMembers = 12,
+	SyndicateMembers = 6, -- crews this large that hold turf are "Syndicates"
+	NameLength = NumberRange.new(3, 24),
+	TagLength = NumberRange.new(2, 5),
+	InviteTimeoutSeconds = 60,
+	RefreshSeconds = 120,
+
+	-- Turf points per activity in a district.
+	TurfPoints = table.freeze({
+		HeistEscape = 1, -- × heist Rep
+		RaceWin = 25,
+		JobDelivered = 5,
+		ConvoyMinute = 1,
+	}),
+	TurfFenceBonus = 0.05, -- fence rate bonus for members inside their crew's turf
+	TurfFlushSeconds = 60,
+
+	-- Seasons: fixed-length windows counted from SeasonEpoch (UTC seconds).
+	SeasonEpoch = 1767225600, -- 2026-01-01
+	SeasonLengthDays = 28,
+	BoardSize = 10,
+})
