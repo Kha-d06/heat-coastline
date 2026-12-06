@@ -6,7 +6,7 @@ Hybrid workflow: **Rojo + VS Code** for all code/config, **Roblox Studio** for m
 ## Setup
 
 ```bash
-rokit install          # rojo, wally, blink, luau-lsp, selene, stylua, wally-package-types
+rokit install          # rojo, wally, blink, luau-lsp, selene, stylua, wally-package-types, lune
 ./scripts/setup.sh     # wally install → blink codegen → sourcemap → package types
 rojo serve             # then connect from the Rojo Studio plugin
 ./scripts/analyze.sh   # strict type-check (CI runs this + stylua + selene)
@@ -26,6 +26,73 @@ rojo serve             # then connect from the Rojo Studio plugin
 | `Lighting.Technology` | Future |
 | Game Settings → Security | Studio API access on (for DataStores in Studio) |
 
+## Build the world in Studio (StudioBootstrap)
+
+`src/studio/StudioBootstrap.luau` syncs to **`ServerStorage.StudioBootstrap`**. Running it again is safe: it rebuilds only what it owns, which is
+`Workspace.HC_World`, the `Lighting.HC_*` effects with the `Lighting.HC_Presets` folder, the five StarterGui screens, and the two Teams. It also fills terrain water.
+
+1. `./scripts/setup.sh`, then `rojo serve`.
+2. Open an empty Baseplate place. Delete `Workspace.Baseplate` (optional).
+3. Connect the Rojo plugin and wait for the sync.
+4. Enable **Game Settings → Security → Enable Studio Access to API Services**. Publish the place first if Studio asks; DataStores need this.
+5. Run this in **View → Command Bar**:
+   ```lua
+   require(game.ServerStorage.StudioBootstrap).Run()            -- everything, Day lighting
+   require(game.ServerStorage.StudioBootstrap).Run("NightNeon")  -- or Sunset / Rainstorm / CoastalFog / Dawn
+   ```
+   The Output window prints a summary like `built 850+ instances … RoadNode=51 RobberyTarget=5 …`.
+6. Optional, to rebuild one part at a time:
+   ```lua
+   local B = require(game.ServerStorage.StudioBootstrap)
+   B.BuildWorld()                -- greybox map + all tags/attributes
+   B.SetupLighting("Sunset")     -- edit-time preview; runtime blends by clock + weather
+   B.BuildUI()                   -- HUD, Overlay, Menu, Minigame, Phone → StarterGui
+   B.ApplyPlaceSettings()        -- streaming settings + Teams
+   ```
+7. Check by hand that `Lighting.Technology` is **Future**. The command bar may not be allowed to set it.
+8. Press **Play**, or **Test → Start** with 2–4 players for the cop/criminal loops.
+
+What it generates:
+
+| Area | Contents |
+|---|---|
+| Port Solara | 5×5 street grid with Arterial/Street road nodes, Solara Federal Bank (hack, lasers, vault, 3 cash pallets), Lumen Jewelers (5 display cases), Sundrop Fuel (robbable), The Gilded Tide Casino (2 hacks, lasers, vault, 4 carts, roof helipad), Solara PD (spawn, armory, 3 jail cells, helipad), Palm Heights safehouse, Solara Freight depot, Coastline Customs, Solara Motors, Boardwalk car meet, Solara Marina pier, towers, houses |
+| Coastal Highway | 4-lane highway with divider, toll plaza, the elevated Solara–Bay Bridge over the inlet, 2 highway speed traps, rest stop (fuel, repair, meetup), Highway Tow Yard depot, Coastal Sprint race |
+| Wetlands | Dirt road, the Saltmarsh Causeway bridge over the creek, marsh shack (fence, safehouse, criminal spawn) |
+| Bayview | 4×3 grid, Old Town hideout, Bayview PD outpost, gas station, Bayview Customs, Docks black market + fence, Bayview Docks depot, moored cargo ship (hack + 3 marked containers), cranes, helipad, harbor marina |
+| Everywhere | RegionVolumes for every region/district, 4 speed traps, street lights, 13 parked cars, 8 witnesses, 2 convoy route markers, StreamProbe |
+
+Runtime-only tags are never placed by hand: `Vehicle`, `Deployable`, `CuffPrompt`, `TeamPrompt`.
+
+Headless check, the same one CI runs: `rojo sourcemap default.project.json -o sourcemap.json && lune run tools/smoke-bootstrap.luau .`
+
+## Feature flags & live config
+
+| Where | What |
+|---|---|
+| `Config/Game.Features` | `AiPolice` (off), `PinkSlipWagers` (off: policy), `Boats`, `Aircraft`, `Smuggling`, `StreetRacing`, `Cruising` |
+| `Config/Products` | Game pass / product ids. `0` means not configured (shows "Coming soon", never prompted). Cosmetics and convenience only. |
+| `Config/Events` | Live-event rotation. Set the ReplicatedStorage attribute `ForceLiveEvent` = `"NeonCruise"` (etc.) to test one in Studio. |
+| `Config/Racing.Stations` | Radio tracks. Add **licensed or owned** audio asset ids only. |
+| `Config/Crews` | Crew cost/size, turf points, season length |
+
+## Controls (F1 in game shows the sheet for your device)
+
+| Action | Keyboard | Gamepad |
+|---|---|---|
+| Phone | M | Select |
+| Drive / ride / exit | E / F | Y / B |
+| Handbrake · nitro | Space · Shift | A · X |
+| Horn · lights · siren · radio | H · L · Q · R | L1 · D-pad |
+| Weapons | 1/2/3 · LMB · R | L1 · R2 · X |
+| Police tools | G spikes · B roadblock · P accept dispatch | D-pad down |
+| Heists | E interact · T trunk stash · K jammer | — |
+| 1v1 race | flash L twice at a driver · Y/N | — |
+| Cancel job · leave race | J · Backspace | — |
+| Boat / heli | WASD · Space climb · Ctrl descend | — |
+
+See [`docs/PLAYTEST.md`](docs/PLAYTEST.md) for the full playtest checklist.
+
 ## Project layout
 
 | Path | Studio location | Contents |
@@ -34,6 +101,8 @@ rojo serve             # then connect from the Rojo Studio plugin
 | `src/server` | `ServerScriptService.Server` | `Boot` · `Services/` · `Components/` · generated `Net` |
 | `src/client` | `StarterPlayerScripts.Client` | `Boot` · `Controllers/` · `Components/` · `UI/` · generated `Net` |
 | `network/net.blink` | — | every remote event (Blink IDL) |
+| `src/studio` | `ServerStorage.StudioBootstrap` | edit-time world/lighting/UI generator |
+| `tools/` | — | Lune smoke test for the bootstrap |
 
 ## Conventions
 

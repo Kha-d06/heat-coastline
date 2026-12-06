@@ -1,0 +1,250 @@
+# Playtest checklist
+
+## Setup
+
+- Build the place with StudioBootstrap. Steps are in the [README](../README.md#build-the-world-in-studio-studiobootstrap).
+- Turn Studio API access on.
+- Use **Test → Start** with 3–4 players: 1 Police, 2–3 Criminals. Use 2 players minimum for the cop loops.
+- Press **F3** for the perf overlay and **F1** for controls.
+- Values in brackets are the current config. Studs/s → mph ≈ ×0.63.
+
+Tip: in the server command bar, `game.ReplicatedStorage:SetAttribute("ForceLiveEvent", "DoubleHeat")` forces a live event. Set it to `""` to stop.
+
+---
+
+## 0. Boot, data & streaming
+
+- [ ] The server Output shows `HEAT: Coastline 0.14.0 server ready`.
+- [ ] Output shows no `StreamingEnabled is OFF` warning.
+- [ ] No errors in either Output.
+- [ ] The team select screen appears. Picking Criminal spawns you at a safehouse; picking Police spawns you at a PD.
+- [ ] Police are capped at 40% of the server.
+- [ ] Leave and rejoin. Cash, rep, vehicles, wraps, duffel tier and crew all persist.
+- [ ] Walk 1,200+ studs from Downtown. The `StreamProbe` and heist interiors stream out and back in, and nothing errors.
+- [ ] The HUD region/district label changes in each area: Downtown, Beachfront, Palm Heights, Coastal Highway, Wetlands, Old Town, Bayview Docks.
+- [ ] Lighting and ambience blend on each change.
+
+## 1. Movement, HUD & phone
+
+- [ ] Sprint (Shift) drains the stamina bar.
+- [ ] Space vaults a low wall.
+- [ ] Climbing a ledge works.
+- [ ] The HUD shows the minimap, wanted stars, cash (clean/dirty), health/armor/stamina, the weapon panel, and the speedometer while driving.
+- [ ] **M** opens the phone.
+- [ ] Every app opens and Back works: Map, Jobs, Heists, Garage, Bank, Crew, Radio, Races, Store, Settings.
+- [ ] Map → tap a place. A GPS route is drawn on the minimap.
+- [ ] A Solara → Bayview route uses the highway and bridge.
+- [ ] Gamepad (Select) and touch (Phone button) can reach every app.
+
+## 2. Vehicles & highway
+
+- [ ] Phone → Garage → summon the Compact. It spawns on the nearest road and you get a GPS waypoint.
+- [ ] Summon again within 8 s. You see "Summon is on cooldown" (VIP: 4 s).
+- [ ] Drive at highway speed. Handling and the handbrake (Space) work.
+- [ ] Nitro (Shift) shows a flame and drains.
+- [ ] Rain reduces traction.
+- [ ] A second player rides (F). Both hear the same radio station (R cycles), and the seat/exit sync is correct.
+- [ ] **Speed trap** on the highway (limit 120 + tolerance 20 studs/s):
+  - Below about 140 studs/s nothing happens.
+  - Above 140, the camera flashes and you are fined [$250].
+  - Above 190 you also get heat, and the vehicle profile is captured.
+- [ ] **Toll** before the Solara–Bay Bridge:
+  - A slow crossing (< 45 studs/s) is charged [$50].
+  - Blasting through causes TollEvasion heat.
+  - Police are exempt.
+- [ ] Fuel: drive until the gauge drops, then refuel at a pump (FuelPump pad).
+- [ ] Repair: crash for damage, then use a RepairBay.
+- [ ] A wrecked vehicle can be recovered (fee) via the Garage.
+- [ ] Parked car: lockpick or hotwire one. That is VehicleTheft, and it only causes heat when witnessed.
+- [ ] Carjack an occupied car. That is Carjacking.
+- [ ] Mod Shop (Coastline Customs):
+  - Engine, brakes, handling, nitro and armor upgrades apply.
+  - A respray changes the paint.
+  - A plate change goes through the filter.
+  - An owned wrap applies for free.
+- [ ] The Dealer sells cars. Boats and helicopters show only while their flags are on.
+
+## 3. Combat & arrest
+
+- [ ] Weapons on 1/2/3. Hits register under latency, using server rewind.
+- [ ] Shots through walls are rejected.
+- [ ] Taser: the criminal is tased, then cuffable.
+- [ ] Downed state: a cuff prompt appears for police only.
+- [ ] Arrest sends the criminal to a JailCell for 12 s/star (minimum 15 s) and pays the officer a bounty [$750/star] plus rep.
+- [ ] Spike strip (G) pops tires. The car slows until repaired.
+- [ ] Roadblock (B) works.
+- [ ] Both deployables expire.
+- [ ] Spawn protection: shooting a freshly spawned player does no damage.
+- [ ] Anti-farm: repeated arrest/kill between the same two players pays less.
+- [ ] Black Market (Docks): buy a weapon, a tool or a duffel tier. Police are refused.
+- [ ] Armory (PD): police loadout.
+
+## 4. Wanted heat & witnesses
+
+- [ ] A crime with **no witness** (empty Wetlands, no cameras) adds no heat.
+- [ ] The same crime near a Witness NPC, a camera or another player adds heat.
+- [ ] Star thresholds are 20/60/130/230/360/520.
+- [ ] Robbery = 70 heat, which is 2★.
+- [ ] Heist alarm = 130, which is 3★.
+- [ ] Stars show on the HUD.
+- [ ] Police get a dispatch from 2★. **P** accepts it and gives a waypoint to LastKnown.
+- [ ] Spotted vs Searching:
+  - Breaking line of sight shows the search radius.
+  - After 25 s unseen, heat decays.
+  - Decay is faster outside the radius (×2.5).
+- [ ] Profile break:
+  - Unseen respray, plate swap or outfit change (Wardrobe) cuts heat by 40%.
+  - The police vehicle profile no longer matches.
+  - A respray while police are watching does not break the profile.
+- [ ] Police within 60 studs identify you regardless of profile.
+- [ ] Police in cars read plates at 140 studs.
+- [ ] Night lowers detection range (×0.7). Fog and storm lower it further.
+- [ ] Evading police at speed adds EvadingPolice heat every 20 s.
+- [ ] Death halves heat.
+
+## 5. Robberies & heists
+
+For each site:
+
+- Check that the phone Heists app shows Open → Active → Cooldown.
+- Check that the stage objective and timer show on the HUD.
+- Check that loot goes to the duffel (capped by tier) and escaping past EscapeRadius gives rep.
+
+Sites:
+
+- [ ] **Sundrop Fuel** (Gas Station):
+  - Grab 2 registers [$600 each].
+  - Escape 220 studs.
+  - About 1★.
+- [ ] **Lumen Jewelers**:
+  - Smash 4 display cases [$1,500].
+  - Cameras and the clerk witness you.
+  - Escape 350 studs.
+- [ ] **Solara Federal Bank**:
+  1. Hack the panel (minigame). Lasers drop.
+  2. Drill the vault for 45 s. Police can **Jam drill**.
+  3. Bag 3 pallets [$6,000].
+  4. Escape the cordon.
+  - Tripping a laser before the hack raises the alarm.
+  - A cloned keycard skips the hack.
+  - The camera jammer (K) blinds cameras for 60 s.
+- [ ] **Bayview Cargo Ship**:
+  1. Timing-lock minigame.
+  2. Unload 3 marked containers [$8,000].
+  3. Get off the docks.
+- [ ] **The Gilded Tide Casino** (5 stages):
+  1. Security office hack. Only the office console is active.
+  2. Cage timing lock. Only the cage lock is active.
+  3. Drill the counting-room vault for 60 s.
+  4. Bag 4 carts [$7,000].
+  5. Escape the strip.
+- [ ] **Armored Convoy** (every 15 min):
+  - Police get a dispatch and the truck's live position.
+  - Shoot it to 50%. It stops.
+  - Drill the doors, then grab 4 crates [$4,000].
+- [ ] MinPolice gating stops a heist from starting below its minimum police count.
+- [ ] Trunk stash (T) keeps the loot in the car.
+- [ ] Downed/arrested players lose their duffel.
+- [ ] **Fence** (Docks or Saltmarsh): sell loot for dirty cash.
+  - Crewmates nearby give +5% each (max 3).
+  - Owning that district's turf gives another +5%.
+- [ ] Launder dirty cash via the Bank app [65%, daily cap]. This is blocked while wanted.
+
+## 6. Jobs & logistics
+
+- [ ] JobDepot (Solara Freight) → job board lists the jobs for the PortSolara origin.
+- [ ] **Freight Solara → Bayview**:
+  - A truck spawns and the GPS route goes to the Bayview Docks depot.
+  - The timer is shown.
+  - Payout is ledgered.
+- [ ] **Fragile Electronics** (Bayview → Solara): crashes reduce the payout.
+- [ ] **VIP Airport Run**:
+  - The passenger rates your driving style.
+  - Harsh braking or crashes lower the tip.
+- [ ] **Highway Recovery** (Tow Yard): hook the broken-down car and tow it to Solara.
+- [ ] **Docks Contraband** (smuggling):
+  - Police near the van get a "search" prompt.
+  - Scanners add heat.
+  - A search seizes the cargo and pays a bounty plus rep to the officer.
+- [ ] Driving in a convoy with others on a job gives a convoy bonus (+10%/player, max 3).
+- [ ] **J** cancels a job.
+- [ ] Job cooldowns persist.
+- [ ] Rush Hour event: jobs pay +50%.
+
+## 7. Cruising & racing
+
+- [ ] **Convoy**: 3+ vehicles within 80 studs at 30+ studs/s.
+  - InConvoy shows on the HUD.
+  - +4 Driver rep and +$40 per minute, capped at 20 min/session.
+- [ ] **Meetup**: park in the Boardwalk lot or the Rest Stop. InMeetup gives +2 rep/min.
+- [ ] **Coastal Sprint** (start pad at the Solara highway edge):
+  - Lobby, then entry fee [$500].
+  - Ghost start for 6 s, with no collisions.
+  - 6 checkpoints over the bridge to Bayview.
+  - Prizes [$2,500/1,200/600], and the winner also gets the pot.
+- [ ] **Downtown Neon Circuit**: 3 laps of 4 checkpoints around the bank block.
+- [ ] Skipping a checkpoint or teleporting is rejected (minimum segment time ×1.15).
+- [ ] **Backspace** leaves a race and refunds the fee before the start.
+- [ ] Leaderboard: phone → Races → race → global top 10. Your personal best updates.
+- [ ] **1v1**: flash headlights (L) twice at another driver.
+  - The target answers Y/N.
+  - The route is generated on the road graph.
+  - The cash wager is escrowed and paid to the winner.
+  - Pink slips stay off.
+- [ ] Neon Cruise Night event: convoy rep/cash ×2, race prizes ×1.5, Neon Pulse wrap on finish.
+
+## 8. Boats, helicopters & parachutes
+
+- [ ] Buy a SpeedBoat and summon it. It appears at the nearest Marina (Solara pier or Bayview harbor) and floats at sea level.
+- [ ] Skylark helicopter: summon it to a helipad (PD roof, Casino roof, Docks).
+- [ ] Space climbs, Ctrl descends, and the rotor spins.
+- [ ] Jump from the heli or a tall tower, then press Space. The parachute deploys.
+- [ ] Police boat and heli exist for police only.
+
+## 9. Crews, turf & seasons
+
+- [ ] Phone → Crew → found a crew with `Name|TAG`.
+  - Costs $25,000 and needs rank 3.
+  - Filtered or taken names are rejected.
+- [ ] Invite another player by name. They get a toast and accept in the Crew app.
+- [ ] The nametag shows `[TAG]`.
+- [ ] Promote or demote an officer.
+- [ ] Kick a member.
+- [ ] The leader leaves and leadership passes to the most senior member.
+- [ ] Disband frees the name.
+- [ ] Turf: escape a heist, win a race or deliver a job as a crew.
+  - That district's points rise, and the owner shows in Crew → Turf map.
+  - The ReplicatedStorage attribute `Turf_<District>` is set.
+- [ ] Season boards (players and crews) load in the Crew app and show the time remaining.
+- [ ] Infamy:
+  - At max criminal rank, "Gain Infamy" resets criminal rep.
+  - Infamy +1, a badge, and the "Infamous" wrap.
+  - Below max rank you get a warning.
+
+## 10. Store, wraps & live events
+
+- [ ] Store app: with ids = 0, passes and products show "Coming soon" and are disabled.
+- [ ] With test ids configured on a published place, the purchase prompt appears and the item is delivered once.
+- [ ] Replaying the receipt does not grant it twice: PlayerData.Receipts holds the purchase.
+- [ ] VIP: faster summons, free resprays, VIP badge.
+- [ ] Duffel+: duffel tier ≥ 2.
+- [ ] Owned wraps are listed in Store → My wraps and applied for free at a Mod Shop.
+- [ ] Wraps persist on summon.
+- [ ] Live events rotate every 2 h, active for 40 min.
+- [ ] The banner shows in the Store app, and a toast appears on start and end.
+- [ ] Coastal Storm forces Storm weather.
+- [ ] Double Heat gives ×2 heist rep.
+
+## 11. AI police (flag)
+
+- [ ] With `Features.AiPolice = false`, no AI units spawn.
+- [ ] Set it to true in Studio only. AI patrols spawn up to the pool cap and respond to 2★+.
+- [ ] AI patrols despawn cleanly, with no leaks in F3 instance counts after 10 min.
+
+## 12. Performance & stability
+
+- [ ] 40 vehicles stress test: server heartbeat ≥ 55 Hz and client FPS on target.
+- [ ] Memory is flat over 15 min (F3).
+- [ ] With 4 players for 20 min (heist, chase, race, job): no errors in server or client Output.
+- [ ] Remote rate limiting: spamming phone actions shows no errors and no duplicate rewards.
+- [ ] Leave mid-heist, mid-race and mid-job. The others continue, nothing leaks, and the data saves.

@@ -10,3 +10,4 @@ src/server/Net.luau
 *.rbxlx.lock
 .DS_Store
 roblox.yml
+/heat-coastline.rbxl

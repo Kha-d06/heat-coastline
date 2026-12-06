@@ -512,7 +512,9 @@ function HeistService.RegisterSite(model: Model, dynamic: boolean?): Site?
 		local tag = STAGE_TAG[stage.Kind]
 		if tag then
 			for _, descendant in model:GetDescendants() do
-				if descendant:IsA("BasePart") and descendant:HasTag(tag) then
+				-- Optional `Stage` attribute pins a target to one stage (e.g. two Hack stages).
+				local pinned = descendant:GetAttribute("Stage")
+				if descendant:IsA("BasePart") and descendant:HasTag(tag) and (type(pinned) ~= "number" or pinned == index) then
 					local hold = descendant:GetAttribute("HoldSeconds")
 					local target: Target = {
 						Part = descendant,

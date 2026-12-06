@@ -13,7 +13,7 @@ export type FeatureFlags = {
 
 local Game = table.freeze({
 	Name = "HEAT: Coastline",
-	BuildVersion = "0.1.0-phase0",
+	BuildVersion = "0.14.0",
 	MaxPlayers = 40,
 	-- Police share cap of server population.
 	PoliceMaxShare = 0.4,

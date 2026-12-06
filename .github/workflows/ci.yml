@@ -29,3 +29,9 @@ jobs:
 
       - name: Type-check (luau-lsp, strict)
         run: ./scripts/analyze.sh
+
+      - name: Rojo build
+        run: rojo build default.project.json -o heat-coastline.rbxl
+
+      - name: StudioBootstrap smoke test (Lune)
+        run: lune run tools/smoke-bootstrap.luau .
