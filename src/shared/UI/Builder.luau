@@ -831,12 +831,197 @@ function Builder.BuildMinigame(): ScreenGui
 	return gui
 end
 
+-- ── Smartphone ───────────────────────────────────────────────────────
+-- Apps shown on the home screen (order = layout). PhoneController binds behaviour by name.
+Builder.PhoneApps = {
+	{ Id = "Map", Glyph = "⌖", Label = "Map/GPS", Token = "Accent.Cyan" },
+	{ Id = "Jobs", Glyph = "▣", Label = "Jobs", Token = "Status.Ok" },
+	{ Id = "Heists", Glyph = "◆", Label = "Heists", Token = "Accent.Pink" },
+	{ Id = "Garage", Glyph = "⛟", Label = "Garage", Token = "Accent.Sunset" },
+	{ Id = "Bank", Glyph = "$", Label = "Bank", Token = "Money.Clean" },
+	{ Id = "Crew", Glyph = "✦", Label = "Crew", Token = "Accent.Violet" },
+	{ Id = "Radio", Glyph = "♪", Label = "Radio", Token = "Accent.Cyan" },
+	{ Id = "Races", Glyph = "⚑", Label = "Races", Token = "Status.Warn" },
+}
+
+function Builder.BuildPhone(): ScreenGui
+	local gui = screen("Phone", 18)
+	local device = glass("Device", {
+		Parent = gui,
+		Visible = false,
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -24, 1, -24),
+		Size = UDim2.fromOffset(300, 580),
+		Corner = "Large",
+		Padding = 12,
+	})
+	make("Frame", {
+		Name = "StatusBar",
+		Parent = device,
+		Size = UDim2.new(1, 0, 0, 20),
+		Children = {
+			label("Clock", {
+				Size = UDim2.fromScale(0.5, 1),
+				Text = "09:00",
+				Tokens = { TextColor3 = "Text.Primary", FontFace = "Mono", TextSize = "Caption" },
+			}),
+			label("Signal", {
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.fromScale(1, 0),
+				Size = UDim2.fromScale(0.5, 1),
+				Text = "HEAT ▮▮▮",
+				TextXAlignment = Enum.TextXAlignment.Right,
+				Tokens = { TextColor3 = "Text.Secondary", FontFace = "Mono", TextSize = "Caption" },
+			}),
+		},
+	})
+	local home = make("Frame", {
+		Name = "Home",
+		Parent = device,
+		Position = UDim2.fromOffset(0, 32),
+		Size = UDim2.new(1, 0, 1, -32),
+	})
+	local grid = Instance.new("UIGridLayout")
+	grid.CellSize = UDim2.fromOffset(84, 96)
+	grid.CellPadding = UDim2.fromOffset(6, 10)
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	grid.Parent = home
+	for index, app in Builder.PhoneApps do
+		button(app.Id, "", {
+			Parent = home,
+			LayoutOrder = index,
+			Size = UDim2.fromOffset(84, 96),
+			BackgroundTransparency = 1,
+			Stroke = false,
+			Children = {
+				label("Glyph", {
+					AnchorPoint = Vector2.new(0.5, 0),
+					Position = UDim2.fromScale(0.5, 0),
+					Size = UDim2.fromOffset(64, 64),
+					Text = app.Glyph,
+					TextXAlignment = Enum.TextXAlignment.Center,
+					BackgroundTransparency = 0.1,
+					Tokens = { BackgroundColor3 = "Surface.GlassHi", TextColor3 = app.Token, FontFace = "Display", TextSize = "Display" },
+					Corner = "Large",
+				}),
+				label("Label", {
+					Position = UDim2.fromOffset(0, 70),
+					Size = UDim2.new(1, 0, 0, 20),
+					Text = app.Label,
+					TextXAlignment = Enum.TextXAlignment.Center,
+					Tokens = { TextColor3 = "Text.Primary", FontFace = "Body", TextSize = "Caption" },
+				}),
+			},
+		})
+	end
+	local view = make("Frame", {
+		Name = "AppView",
+		Parent = device,
+		Visible = false,
+		Position = UDim2.fromOffset(0, 32),
+		Size = UDim2.new(1, 0, 1, -32),
+	})
+	button("Back", "‹", {
+		Parent = view,
+		Size = UDim2.fromOffset(30, 30),
+		Corner = "Pill",
+	})
+	label("Title", {
+		Parent = view,
+		Position = UDim2.fromOffset(40, 0),
+		Size = UDim2.new(1, -40, 0, 30),
+		Text = "",
+		Tokens = { TextColor3 = "Text.Primary", FontFace = "Display", TextSize = "Title" },
+	})
+	label("Subtitle", {
+		Parent = view,
+		Position = UDim2.fromOffset(0, 34),
+		Size = UDim2.new(1, 0, 0, 34),
+		Text = "",
+		TextWrapped = true,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		Tokens = { TextColor3 = "Text.Secondary", FontFace = "Body", TextSize = "Caption" },
+	})
+	make("Frame", {
+		Name = "Input",
+		Parent = view,
+		Visible = false,
+		Position = UDim2.fromOffset(0, 72),
+		Size = UDim2.new(1, 0, 0, 34),
+		Children = {
+			make("TextBox", {
+				Name = "Box",
+				Size = UDim2.new(1, -80, 1, 0),
+				PlaceholderText = "",
+				Text = "",
+				ClearTextOnFocus = false,
+				BackgroundTransparency = 0,
+				Tokens = { BackgroundColor3 = "Surface.GlassHi", TextColor3 = "Text.Primary" },
+				Corner = "Small",
+				Padding = 8,
+			}),
+			button("Submit", "OK", {
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.fromScale(1, 0),
+				Size = UDim2.new(0, 72, 1, 0),
+				Tokens = { BackgroundColor3 = "Accent.Pink", TextColor3 = "Text.Primary", FontFace = "Title" },
+			}),
+		},
+	})
+	make("ScrollingFrame", {
+		Name = "List",
+		Parent = view,
+		Position = UDim2.fromOffset(0, 112),
+		Size = UDim2.new(1, 0, 1, -112),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		ScrollBarThickness = 3,
+		List = { Padding = 6 },
+	})
+	local templates = Instance.new("Folder")
+	templates.Name = "Templates"
+	templates.Parent = gui
+	button("Row", "", {
+		Parent = templates,
+		Size = UDim2.new(1, -6, 0, 50),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Padding = 8,
+		Children = {
+			label("Label", {
+				Size = UDim2.fromScale(0.64, 0.55),
+				Text = "",
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				Tokens = { TextColor3 = "Text.Primary", FontFace = "Title", TextSize = "Body" },
+			}),
+			label("Caption", {
+				Position = UDim2.fromScale(0, 0.55),
+				Size = UDim2.fromScale(0.64, 0.45),
+				Text = "",
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				Tokens = { TextColor3 = "Text.Secondary", FontFace = "Body", TextSize = "Caption" },
+			}),
+			label("Detail", {
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.fromScale(1, 0),
+				Size = UDim2.fromScale(0.36, 1),
+				TextXAlignment = Enum.TextXAlignment.Right,
+				Text = "",
+				Tokens = { TextColor3 = "Money.Clean", FontFace = "Mono", TextSize = "Caption" },
+			}),
+		},
+	})
+	ThemeApply.ApplyTree(gui)
+	return gui
+end
+
 -- Builders registered per screen.
 Builder.Screens = {
 	HUD = Builder.BuildHud,
 	Overlay = Builder.BuildOverlay,
 	Menu = Builder.BuildMenu,
 	Minigame = Builder.BuildMinigame,
+	Phone = Builder.BuildPhone,
 } :: { [string]: () -> ScreenGui }
 
 -- Idempotent: replaces any existing screen with the same name under `parent`.

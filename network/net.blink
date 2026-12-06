@@ -474,3 +474,33 @@ event LeaderboardData {
 	Call: SingleSync,
 	Data: LeaderboardPayload
 }
+
+-- ── Smartphone (Phase 8) ─────────────────────────────────────────
+struct Place {
+	Id: string(..32),
+	Name: string(..40),
+	Category: string(..16),
+	Position: vector,
+}
+struct TransferRequest {
+	To: u32,
+	Amount: u32,
+}
+event PlacesSync {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: Place[..256]
+}
+event BankTransfer {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: TransferRequest
+}
+event PhoneLaunder {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: u32
+}

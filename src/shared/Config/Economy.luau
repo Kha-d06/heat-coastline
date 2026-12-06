@@ -16,6 +16,8 @@ local Economy = {
 	FenceRate = 0.8, -- 20% fee
 	FenceRateCrewBonus = 0.05, -- per crewmate present (max 3)
 	DailyLaunderCap = 250000,
+	-- Remote laundering through the phone Bank app: worse rate, blocked while wanted.
+	PhoneLaunderRate = 0.65,
 
 	-- Player-to-player bank transfers (clean cash only).
 	TransferMax = 50000,

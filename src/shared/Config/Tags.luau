@@ -46,6 +46,8 @@ local Tags = table.freeze({
 	SafeZone = "SafeZone",
 	Witness = "Witness",
 	Wardrobe = "Wardrobe",
+	Safehouse = "Safehouse",
+	SpawnPoint = "SpawnPoint",
 })
 
 return Tags
