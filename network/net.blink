@@ -128,7 +128,7 @@ event RoadGraphSync {
 -- ── Vehicles & world services (Phase 2) ──────────────────────────
 enum VehicleSignalKind = { Horn, Headlights, Siren, NitroStart, NitroStop }
 enum ModCategory = { Engine, Brakes, Handling, Nitro, Armor, Respray, Plate, Repair, Refuel }
-enum MenuKind = { ModShop, Dealer, BlackMarket, Fence, Wardrobe, Property, JobBoard, RaceBoard }
+enum MenuKind = { ModShop, Dealer, BlackMarket, Armory, Fence, Wardrobe, Property, JobBoard, RaceBoard, Heist, Generic }
 
 struct ModRequest {
 	Category: ModCategory,
@@ -196,4 +196,88 @@ event OpenMenu {
 	Type: Reliable,
 	Call: SingleSync,
 	Data: MenuOpen
+}
+
+-- ── Weapons & combat (Phase 3) ───────────────────────────────────
+enum WeaponSlot = { Primary, Sidearm, Utility, None }
+enum DeployKind = { SpikeStrip, Roadblock }
+struct FireRequest {
+	Origin: vector,
+	Direction: vector,
+	ShotAt: f64,
+}
+struct ShotEffect {
+	Shooter: u32,
+	Weapon: string(..24),
+	Origin: vector,
+	Hits: vector[..8],
+}
+struct HitConfirm {
+	Damage: u16,
+	Headshot: boolean,
+	Finished: boolean,
+}
+struct WeaponStatus {
+	Weapon: string(..24),
+	Ammo: u16,
+	Magazine: u16,
+	Reloading: boolean,
+}
+struct LoadoutRequest {
+	Slot: WeaponSlot,
+	Weapon: string(..24),
+}
+event WeaponEquip {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: WeaponSlot
+}
+event WeaponFire {
+	From: Client,
+	Type: Unreliable,
+	Call: SingleSync,
+	Data: FireRequest
+}
+event WeaponReload {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: u8
+}
+event WeaponBuy {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: string(..24)
+}
+event WeaponLoadout {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: LoadoutRequest
+}
+event DeployRequest {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: DeployKind
+}
+event ShotFx {
+	From: Server,
+	Type: Unreliable,
+	Call: SingleSync,
+	Data: ShotEffect
+}
+event HitMarker {
+	From: Server,
+	Type: Unreliable,
+	Call: SingleSync,
+	Data: HitConfirm
+}
+event WeaponState {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: WeaponStatus
 }

@@ -18,6 +18,7 @@ local UserInputService = game:GetService("UserInputService")
 local Tags = require(ReplicatedStorage.Shared.Config.Tags)
 local Racing = require(ReplicatedStorage.Shared.Config.Racing)
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
+local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Weather = require(ReplicatedStorage.Shared.Config.Weather)
 local Cleanup = require(ReplicatedStorage.Shared.Core.Cleanup)
 local Signal = require(ReplicatedStorage.Shared.Core.Signal)
@@ -159,7 +160,8 @@ local function step(current: Drive, dt: number)
 	if grounded > 0 then
 		local groundShare = grounded / 4
 		local driveDirection = (forward - up * forward:Dot(up)).Unit
-		local topSpeed = h.MaxSpeed * engine * boost
+		local popped = if model:GetAttribute("TiresPopped") then Weapons.Combat.SpikedSpeedMultiplier else 1
+		local topSpeed = h.MaxSpeed * engine * boost * popped
 		local impulse = Vector3.zero
 		if throttle > 0.05 then
 			if speedForward < -2 then

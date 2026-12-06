@@ -32,6 +32,16 @@ local Tags = table.freeze({
 	HackPanel = "HackPanel",
 	DisplayCase = "DisplayCase",
 	Fence = "Fence",
+
+	-- Combat & law (Phase 3-4)
+	BlackMarket = "BlackMarket",
+	Armory = "Armory",
+	JailCell = "JailCell",
+	CuffPrompt = "CuffPrompt",
+	Deployable = "Deployable",
+	SafeZone = "SafeZone",
+	Witness = "Witness",
+	Wardrobe = "Wardrobe",
 })
 
 return Tags

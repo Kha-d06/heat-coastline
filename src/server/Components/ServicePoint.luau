@@ -101,4 +101,24 @@ ServicePoint.RepairBay = define(Tags.RepairBay, function(part, cleaner)
 	end)
 end)
 
+ServicePoint.BlackMarket = define(Tags.BlackMarket, function(part, cleaner)
+	local p = cleaner:Add(prompt(part, "Deal", "Black Market", 0))
+	cleaner:Connect(p.Triggered, function(player: Player)
+		if player:GetAttribute("Team") == "Criminal" then
+			Net.OpenMenu.Fire(player, { Kind = "BlackMarket", Context = "" })
+		else
+			Net.Notify.Fire(player, { Kind = "Info", Text = "The dealer doesn't talk to cops" })
+		end
+	end)
+end)
+
+ServicePoint.Armory = define(Tags.Armory, function(part, cleaner)
+	local p = cleaner:Add(prompt(part, "Armory", "Police Armory", 0))
+	cleaner:Connect(p.Triggered, function(player: Player)
+		if player:GetAttribute("Team") == "Police" then
+			Net.OpenMenu.Fire(player, { Kind = "Armory", Context = "" })
+		end
+	end)
+end)
+
 return ServicePoint

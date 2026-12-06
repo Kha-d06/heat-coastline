@@ -155,6 +155,16 @@ local function bindCharacter(character: Model, cleaner: Cleanup.Cleaner)
 				stamina = math.min(Movement.StaminaMax, stamina + Movement.StaminaRegenPerSecond * dt)
 			end
 		end
+		-- Server-driven restraint states (downed, tased, cuffed, jailed) freeze movement.
+		local player = Players.LocalPlayer
+		if
+			player:GetAttribute("Downed")
+			or player:GetAttribute("Tased")
+			or player:GetAttribute("Cuffed")
+		then
+			humanoid.WalkSpeed = 0
+			humanoid.Jump = false
+		end
 		staminaChanged:Fire(stamina / Movement.StaminaMax)
 	end)
 end

@@ -382,6 +382,7 @@ end
 
 function VehicleService.Repair(state: VehicleState)
 	state.Health = state.Definition.MaxHealth
+	state.Model:SetAttribute("TiresPopped", nil)
 	publish(state)
 end
 

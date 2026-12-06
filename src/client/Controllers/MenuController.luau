@@ -9,8 +9,10 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
+local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local StateController = require(script.Parent.StateController)
 local Screens = require(script.Parent.Parent.UI.Screens)
@@ -34,6 +36,7 @@ export type Spec = {
 
 type Builder = (context: string) -> Spec?
 
+local player = Players.LocalPlayer
 local builders: { [string]: Builder } = {}
 local panel: Frame
 local current: { Kind: string, Context: string }? = nil
@@ -267,6 +270,73 @@ local function dealer(_context: string): Spec?
 	}
 end
 
+local function blackMarket(_context: string): Spec?
+	local state = StateController.Get()
+	if not state then
+		return nil
+	end
+	local list: { Weapons.WeaponDefinition } = {}
+	for _, definition in Weapons.Definitions do
+		if definition.Team ~= "Police" then
+			table.insert(list, definition)
+		end
+	end
+	table.sort(list, function(a: Weapons.WeaponDefinition, b: Weapons.WeaponDefinition): boolean
+		return a.Price < b.Price
+	end)
+	local rank = player:GetAttribute("CriminalRank")
+	local myRank = if type(rank) == "number" then rank else 0
+	local items: { Item } = {}
+	for _, definition in list do
+		local owned = table.find(state.Weapons, definition.Id) ~= nil
+		local slotted = state.Primary == definition.Id or state.Sidearm == definition.Id or state.Utility == definition.Id
+		local locked = myRank < definition.RankRequired
+		table.insert(items, {
+			Id = definition.Id,
+			Label = definition.DisplayName,
+			Caption = `{definition.Slot} · {definition.Damage * definition.Pellets} dmg · {definition.Magazine} rounds`,
+			Detail = if slotted
+				then "Equipped"
+				elseif owned then "Equip"
+				elseif locked then `Rank {definition.RankRequired}`
+				else Format.Money(definition.Price),
+			Disabled = slotted or (not owned and (locked or state.Cash < definition.Price)),
+			OnPick = function()
+				if owned then
+					Net.WeaponLoadout.Fire({ Slot = definition.Slot, Weapon = definition.Id })
+				else
+					Net.WeaponBuy.Fire(definition.Id)
+				end
+			end,
+		})
+	end
+	return {
+		Title = "Black Market",
+		Subtitle = `Clean cash only · {Format.Money(state.Cash)}`,
+		Items = items,
+	}
+end
+
+local function armory(_context: string): Spec?
+	local kit = Weapons.Combat.PoliceLoadout
+	local items: { Item } = {}
+	for _, id in { kit.Primary, kit.Sidearm, kit.Utility } do
+		local definition = Weapons.Definitions[id]
+		if definition then
+			table.insert(items, {
+				Id = id,
+				Label = definition.DisplayName,
+				Caption = `{definition.Slot} · issued`,
+				Detail = "Free",
+				Disabled = true,
+			})
+		end
+	end
+	table.insert(items, { Id = "Spike", Label = "Spike strip  [G]", Caption = "Pops tyres of fleeing vehicles", Disabled = true })
+	table.insert(items, { Id = "Block", Label = "Roadblock  [B]", Caption = "Temporary barrier", Disabled = true })
+	return { Title = "Police Armory", Subtitle = "Standard issue — taser a wanted suspect, then cuff", Items = items }
+end
+
 function MenuController:Init()
 	local menu = Screens.Get("Menu")
 	panel = Screens.Frame(menu, "Panel")
@@ -274,6 +344,8 @@ function MenuController:Init()
 
 	MenuController.Register("ModShop", modShop)
 	MenuController.Register("Dealer", dealer)
+	MenuController.Register("BlackMarket", blackMarket)
+	MenuController.Register("Armory", armory)
 end
 
 function MenuController:Start()
