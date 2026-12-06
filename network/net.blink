@@ -387,3 +387,90 @@ event JobUpdate {
 	Call: SingleSync,
 	Data: JobStatus
 }
+
+-- ── Cruising & street racing (Phase 7) ───────────────────────────
+enum RaceState = { Lobby, Countdown, Racing, Finished, Cancelled }
+struct RaceStatus {
+	Race: string(..32),
+	Title: string(..40),
+	State: RaceState,
+	StartAt: f64,
+	Lap: u8,
+	Laps: u8,
+	Position: u8,
+	Racers: u8,
+	CheckpointIndex: u16,
+	CheckpointCount: u16,
+	Next: vector,
+	After: vector,
+}
+struct RaceResult {
+	Race: string(..32),
+	Title: string(..40),
+	Lines: string(..60)[..10],
+}
+struct ChallengeOfferData {
+	Id: u32,
+	From: u32,
+	Wager: u32,
+}
+struct ChallengeAnswer {
+	Id: u32,
+	Accept: boolean,
+}
+struct LeaderEntry {
+	Name: string(..32),
+	Time: f64,
+}
+struct LeaderboardPayload {
+	Race: string(..32),
+	Entries: LeaderEntry[..10],
+}
+event RaceUpdate {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: RaceStatus
+}
+event RaceResults {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: RaceResult
+}
+event RaceLeave {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: u8
+}
+event ChallengeOffer {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: ChallengeOfferData
+}
+event ChallengeRespond {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: ChallengeAnswer
+}
+event ChallengeWager {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: u32
+}
+event LeaderboardRequest {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: string(..32)
+}
+event LeaderboardData {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: LeaderboardPayload
+}
