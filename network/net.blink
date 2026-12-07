@@ -794,3 +794,15 @@ event PoliceAction {
 	Call: SingleSync,
 	Data: PoliceOp
 }
+
+-- ── World reactions (Phase 25) ───────────────────────────────────
+struct NewsItem {
+	Text: string(..96),
+	At: f64,
+}
+event NewsFlash {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: NewsItem
+}
