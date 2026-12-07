@@ -742,3 +742,19 @@ event MeetVote {
 	Call: SingleSync,
 	Data: u32
 }
+
+-- ── Crew wars & private servers (Phase 21) ───────────────────────
+-- Declare war on another crew (its CrewId); server validates role, numbers, cooldown.
+event CrewWarDeclare {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: string(..32)
+}
+-- Private server owner settings (owner only; whitelisted keys).
+event PrivateServerSet {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: SettingEntry
+}

@@ -130,6 +130,55 @@ local function boardPage(kind: "Players" | "Crews"): Spec?
 	}
 end
 
+local function warPage(): Spec?
+	local items: { Item } = {}
+	local enemy = player:GetAttribute("WarEnemy")
+	if type(enemy) == "string" then
+		local endsAt = player:GetAttribute("WarEndsAt")
+		local remaining = if type(endsAt) == "number" then math.max(0, endsAt - workspace:GetServerTimeNow()) else 0
+		local score = player:GetAttribute("WarScore")
+		return {
+			Title = `At war with {enemy}`,
+			Subtitle = `Score {if type(score) == "string" then score else "0-0"} · {Format.Duration(remaining)} left`,
+			Items = {
+				{ Id = "Rules", Label = "Kills score points", Caption = "No wanted level for fighting the rival crew; kills add turf" },
+			},
+		}
+	end
+	local seen: { [string]: boolean } = {}
+	for _, other in Players:GetPlayers() do
+		local crewId = other:GetAttribute("Crew")
+		local name = other:GetAttribute("CrewName")
+		if type(crewId) == "string" and type(name) == "string" and crewId ~= info.Id and not seen[crewId] then
+			seen[crewId] = true
+			local count = 0
+			for _, member in Players:GetPlayers() do
+				if member:GetAttribute("Crew") == crewId then
+					count += 1
+				end
+			end
+			table.insert(items, {
+				Id = crewId,
+				Label = name,
+				Caption = `{count} online`,
+				Detail = "DECLARE",
+				Disabled = count < Crews.War.MinOnline or (info.Role ~= "Leader" and info.Role ~= "Officer"),
+				OnPick = function()
+					Net.CrewWarDeclare.Fire(crewId)
+					PhoneController.Back()
+				end,
+			})
+		end
+	end
+	return {
+		Title = "Crew war",
+		Subtitle = if #items == 0
+			then "No rival crews in this server"
+			else `{Crews.War.DurationSeconds // 60} min · winners get {Format.Money(Crews.War.WinnerCashEach)} each + turf`,
+		Items = items,
+	}
+end
+
 local function homePage(): Spec?
 	local items: { Item } = {}
 	for index, invite in invites do
@@ -187,6 +236,17 @@ local function homePage(): Spec?
 		end
 	end
 
+	if info.Id ~= "" then
+		local enemy = player:GetAttribute("WarEnemy")
+		table.insert(items, {
+			Id = "War",
+			Label = if type(enemy) == "string" then `WAR vs {enemy}` else "Crew war",
+			Caption = if type(enemy) == "string" then "View the score" else "Declare on a rival crew in this server",
+			OnPick = function()
+				PhoneController.Navigate("Crew", "War")
+			end,
+		})
+	end
 	table.insert(items, {
 		Id = "Turf",
 		Label = "Turf map",
@@ -247,6 +307,8 @@ end
 local function app(context: string): Spec?
 	if context == "Turf" then
 		return turfPage()
+	elseif context == "War" then
+		return warPage()
 	end
 	local page, argument = string.match(context, "^(%w+)|(.+)$")
 	if page == "Member" and argument then

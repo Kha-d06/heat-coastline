@@ -296,6 +296,14 @@ function CombatService.ArrestBy(victim: Player, officer: Player?): boolean
 	return true
 end
 
+type CrimeExemption = (attacker: Player, victim: Player) -> boolean
+local crimeExemptions: { CrimeExemption } = {}
+
+-- Exemptions make player-vs-player damage legal (e.g. sanctioned crew wars).
+function CombatService.AddCrimeExemption(exemption: CrimeExemption)
+	table.insert(crimeExemptions, exemption)
+end
+
 type DamageModifier = (victim: Player, attacker: Player?, amount: number) -> number
 local damageModifiers: { DamageModifier } = {}
 
@@ -336,7 +344,11 @@ function CombatService.ApplyDamage(attacker: Player?, victim: Player, amount: nu
 			notify(attacker, "Warning", "That civilian isn't wanted")
 			return false
 		end
-		if not attackerPolice then
+		local exempt = false
+		for _, exemption in crimeExemptions do
+			exempt = exempt or exemption(attacker, victim)
+		end
+		if not attackerPolice and not exempt then
 			CrimeService.Report({
 				Kind = if victimPolice then "AssaultOnOfficer" else "Assault",
 				Offender = attacker,

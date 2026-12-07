@@ -21,6 +21,7 @@ local JobService = require(script.Parent.JobService)
 local MonetizationService = require(script.Parent.MonetizationService)
 local RaceService = require(script.Parent.RaceService)
 local WeatherService = require(script.Parent.WeatherService)
+local WorldClockService = require(script.Parent.WorldClockService)
 local Net = require(script.Parent.Parent.Net)
 
 local POLL_SECONDS = 15
@@ -32,7 +33,7 @@ local changed: Signal.Signal<string?> = Signal.new()
 
 local EventService = {}
 EventService.Name = "EventService"
-EventService.Dependencies = { "HeistService", "JobService", "MonetizationService", "RaceService", "WeatherService" }
+EventService.Dependencies = { "HeistService", "JobService", "MonetizationService", "RaceService", "WeatherService", "WorldClockService" }
 EventService.Changed = changed
 
 -- Which event (and its end time) the rotation schedules for a UTC time, if any.
@@ -41,7 +42,7 @@ function EventService.Scheduled(now: number): (Events.EventDefinition?, number)
 	if type(forced) == "string" and Events.Definitions[forced] then
 		return Events.Definitions[forced], now + Events.ActiveSeconds
 	end
-	if not Events.Enabled or #Events.Rotation == 0 then
+	if not Events.Enabled or #Events.Rotation == 0 or ReplicatedStorage:GetAttribute("PS_LiveEvents") == 0 then
 		return nil, 0
 	end
 	local window = math.floor(now / Events.WindowSeconds)
@@ -77,6 +78,10 @@ local function setActive(definition: Events.EventDefinition?, until_: number)
 		local weather = definition.Weather
 		if weather then
 			WeatherService.Force(weather :: any)
+		end
+		local hour = definition.ClockHour
+		if hour then
+			WorldClockService.SetHour(hour)
 		end
 	end
 	ReplicatedStorage:SetAttribute("LiveEvent", if definition then definition.Id else nil)

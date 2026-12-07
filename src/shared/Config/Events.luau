@@ -3,7 +3,8 @@
 	Live events. A deterministic rotation (same on every server, from UTC time) runs one
 	event per window; `Multipliers` scale rewards while it is active. Every event can also
 	grant a cosmetic wrap to players who complete any job, heist or race during it.
-	Multiplier keys: HeistRep, JobPay, CruiseRep, CruiseCash, RacePrize.
+	Multiplier keys: HeistRep, JobPay, CruiseRep, CruiseCash, RacePrize, ArrestPay,
+	HeistLoot_<HeistId> (loot value for one heist).
 ]]
 
 export type EventDefinition = {
@@ -12,7 +13,7 @@ export type EventDefinition = {
 	Description: string,
 	Multipliers: { [string]: number },
 	Weather: string?, -- forced weather while active
-	ClockHour: number?, -- informative: best enjoyed at this hour
+	ClockHour: number?, -- the world clock is set to this hour when the event starts
 	RewardWrap: string?,
 }
 
@@ -44,11 +45,27 @@ local Definitions: { [string]: EventDefinition } = {
 		Weather = "Storm",
 		RewardWrap = "StormChrome",
 	},
+	BankLockdown = {
+		Id = "BankLockdown",
+		DisplayName = "Bank Lockdown",
+		Description = "The federal vault is loaded — double bank loot; police earn +50% bounties",
+		Multipliers = { HeistLoot_Bank = 2, ArrestPay = 1.5 },
+		RewardWrap = "StormChrome",
+	},
+	StreetRaceNight = {
+		Id = "StreetRaceNight",
+		DisplayName = "Street Race Night",
+		Description = "Night falls on the coast — double race prizes and convoy rep",
+		Multipliers = { RacePrize = 2, CruiseRep = 1.5 },
+		Weather = "Clear",
+		ClockHour = 22,
+		RewardWrap = "NeonPulse",
+	},
 }
 
 return table.freeze({
 	Definitions = Definitions,
-	Rotation = { "DoubleHeat", "RushHour", "NeonCruise", "CoastalStorm" },
+	Rotation = { "DoubleHeat", "RushHour", "BankLockdown", "NeonCruise", "CoastalStorm", "StreetRaceNight" },
 	WindowSeconds = 2 * 3600, -- one rotation slot per 2 hours
 	ActiveSeconds = 40 * 60, -- event runs for the first 40 min of its slot
 	Enabled = true,

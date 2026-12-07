@@ -222,7 +222,9 @@ function PedestrianService:Start()
 		while true do
 			task.wait(0.5)
 			local points = roots()
-			local cap = math.min(Config.Max, #points * Config.PerPlayer)
+			local density = ReplicatedStorage:GetAttribute("PS_PedestrianDensity")
+			local scale = if type(density) == "number" then density else 1
+			local cap = math.floor(math.min(Config.Max, #points * Config.PerPlayer) * scale)
 			if #peds < cap then
 				spawnNear(RoadNetworkService.Get(), points)
 			end

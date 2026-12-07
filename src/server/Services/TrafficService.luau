@@ -360,7 +360,9 @@ function TrafficService:Start()
 		while true do
 			task.wait(Traffic.SpawnInterval)
 			local points = roots()
-			local cap = math.min(Traffic.MaxCars, #points * Traffic.CarsPerPlayer)
+			local density = ReplicatedStorage:GetAttribute("PS_TrafficDensity")
+			local scale = if type(density) == "number" then density else 1
+			local cap = math.floor(math.min(Traffic.MaxCars, #points * Traffic.CarsPerPlayer) * scale)
 			if #cars < cap then
 				spawnNear(RoadNetworkService.Get(), points)
 			end

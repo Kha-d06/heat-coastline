@@ -7,9 +7,11 @@
 
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Stats = game:GetService("Stats")
 
+local PrivateServer = require(ReplicatedStorage.Shared.Config.PrivateServer)
 local AudioController = require(script.Parent.AudioController)
 local InputController = require(script.Parent.InputController)
 local MenuController = require(script.Parent.MenuController)
@@ -196,6 +198,25 @@ function DebugController:Init()
 				},
 			} :: { MenuController.Item } do
 			table.insert(items, item)
+		end
+		-- Private server owner controls (server validates ownership).
+		if game.PrivateServerId ~= "" and game.PrivateServerOwnerId == player.UserId then
+			for _, setting in PrivateServer.Settings do
+				local value = ReplicatedStorage:GetAttribute(`PS_{setting.Key}`)
+				local current = if type(value) == "number" then value else setting.Default
+				local index = table.find(setting.Options, current) or 1
+				table.insert(items, {
+					Id = `PS_{setting.Key}`,
+					Label = `Server · {setting.Label}`,
+					Caption = "Private server setting (tap to cycle)",
+					Detail = string.upper(setting.OptionLabels[index]),
+					OnPick = function()
+						local nextValue = setting.Options[index % #setting.Options + 1]
+						Net.PrivateServerSet.Fire({ Key = setting.Key, Value = nextValue })
+						task.delay(0.3, PhoneController.Refresh)
+					end,
+				})
+			end
 		end
 		return {
 			Title = "Settings",

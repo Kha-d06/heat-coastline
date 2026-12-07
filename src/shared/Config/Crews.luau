@@ -25,4 +25,15 @@ return table.freeze({
 	SeasonEpoch = 1767225600, -- 2026-01-01
 	SeasonLengthDays = 28,
 	BoardSize = 10,
+
+	-- Crew wars (CrewWarService): leaders/officers declare on another crew in the server.
+	War = table.freeze({
+		DurationSeconds = 900,
+		MinOnline = 2, -- online members each side needs
+		PairCooldownSeconds = 3600,
+		TurfPointsPerKill = 5,
+		WinnerCashEach = 5000,
+		WinnerTurfPoints = 40, -- split across the winners' current districts
+		WinnerRep = 200,
+	}),
 })

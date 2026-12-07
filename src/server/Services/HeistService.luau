@@ -360,7 +360,7 @@ local function complete(site: Site, target: Target, player: Player)
 	local stage = site.Definition.Stages[target.Stage]
 	local value = target.Part:GetAttribute("Value")
 	local loot = if type(value) == "number" then value else Heists.DefaultLootValue
-	local multiplier = 1 + Heists.RoleLootBonus * distinctRoles(site)
+	local multiplier = (1 + Heists.RoleLootBonus * distinctRoles(site)) * LiveEvent.Multiplier(`HeistLoot_{site.Definition.Id}`)
 	if isHot(site.Definition.Id) then
 		multiplier *= Heists.HotHeist.LootMultiplier
 	end

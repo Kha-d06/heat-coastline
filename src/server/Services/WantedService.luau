@@ -24,6 +24,7 @@ local Crime = require(ReplicatedStorage.Shared.Types.Crime)
 local Economy = require(ReplicatedStorage.Shared.Config.Economy)
 local Tags = require(ReplicatedStorage.Shared.Config.Tags)
 local Wanted = require(ReplicatedStorage.Shared.Config.Wanted)
+local LiveEvent = require(ReplicatedStorage.Shared.World.LiveEvent)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local Signal = require(ReplicatedStorage.Shared.Core.Signal)
 local Clock = require(ReplicatedStorage.Shared.World.Clock)
@@ -439,9 +440,10 @@ local function onArrested(suspect: Player, officer: Player?)
 	if not officer then
 		Net.Notify.Fire(suspect, { Kind = "Danger", Text = "Arrested by a patrol unit" })
 	elseif CombatService.ConsumePairReward(officer, suspect, "arrest") then
-		EconomyService.Add(officer, "Cash", Wanted.BountyPerStar * stars, "bounty")
+		local bounty = math.floor(Wanted.BountyPerStar * stars * LiveEvent.Multiplier("ArrestPay"))
+		EconomyService.Add(officer, "Cash", bounty, "bounty")
 		RankService.AddRep(officer, "Police", Wanted.PoliceRepPerStar * stars)
-		Net.Notify.Fire(officer, { Kind = "Success", Text = `Arrest! Bounty ${Wanted.BountyPerStar * stars}` })
+		Net.Notify.Fire(officer, { Kind = "Success", Text = `Arrest! Bounty ${bounty}` })
 	else
 		Net.Notify.Fire(officer, { Kind = "Info", Text = "Arrest logged (no repeat bounty)" })
 	end
