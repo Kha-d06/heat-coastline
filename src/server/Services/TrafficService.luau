@@ -17,6 +17,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Audio = require(ReplicatedStorage.Shared.Config.Audio)
 local Traffic = require(ReplicatedStorage.Shared.Config.Traffic)
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 local RoadGraph = require(ReplicatedStorage.Shared.World.RoadGraph)
@@ -40,6 +41,8 @@ type Car = {
 	RideOffset: number,
 	PanicUntil: number,
 	Prompt: ProximityPrompt,
+	BlockedSince: number,
+	LastHonk: number,
 }
 
 local cars: { Car } = {}
@@ -179,6 +182,8 @@ local function spawnNear(graph: RoadGraph.RoadGraph, points: { Vector3 }): boole
 							RideOffset = 0,
 							PanicUntil = 0,
 							Prompt = nil :: any,
+							BlockedSince = 0,
+							LastHonk = 0,
 						}
 						local ground = laneCFrame(probe)
 						local model = VehicleFactory.Build(definition, color, "", ground)
@@ -270,6 +275,23 @@ local function step(dt: number)
 		local class = if car.From.Class == "Bridge" or car.To.Class == "Bridge" then "Bridge" else car.To.Class
 		local cruise = (Traffic.Speeds[class] or 26) * (if now < car.PanicUntil then Traffic.PanicSpeedMultiplier else 1)
 		local gap = blocked(car, pivot, points)
+		-- Honk at whatever is blocking the lane for a couple of seconds.
+		if gap < 8 then
+			if car.BlockedSince == 0 then
+				car.BlockedSince = now
+			elseif now - car.BlockedSince > 2 and now - car.LastHonk > Traffic.HonkCooldown and Audio.TrafficHorn ~= "" then
+				car.LastHonk = now
+				local horn = Instance.new("Sound")
+				horn.SoundId = Audio.TrafficHorn
+				horn.Volume = 0.7
+				horn.RollOffMaxDistance = 160
+				horn.Parent = car.Model.PrimaryPart
+				horn:Play()
+				task.delay(2, horn.Destroy, horn)
+			end
+		else
+			car.BlockedSince = 0
+		end
 		local target = if gap < Traffic.BrakeDistance then cruise * math.clamp((gap - 4) / Traffic.BrakeDistance, 0, 1) else cruise
 		car.Speed += (target - car.Speed) * math.min(1, dt * (if target < car.Speed then 4 else 1.2))
 		car.Progress += car.Speed * dt

@@ -17,6 +17,11 @@ HeistController.Dependencies = { "CameraController", "HudController" }
 local current: string? = nil
 local wasLoud = false
 
+-- Heist id the local player is currently part of (nil when none).
+function HeistController.GetActive(): string?
+	return current
+end
+
 function HeistController:Start()
 	-- K: use a camera jammer (Black Market tool).
 	ContextActionService:BindAction("HC_Jammer", function(_, state)

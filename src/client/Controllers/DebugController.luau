@@ -10,6 +10,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Stats = game:GetService("Stats")
 
+local AudioController = require(script.Parent.AudioController)
 local InputController = require(script.Parent.InputController)
 local MenuController = require(script.Parent.MenuController)
 local PhoneController = require(script.Parent.PhoneController)
@@ -19,7 +20,7 @@ local player = Players.LocalPlayer
 
 local DebugController = {}
 DebugController.Name = "DebugController"
-DebugController.Dependencies = { "InputController", "MenuController", "PhoneController", "ThemeController" }
+DebugController.Dependencies = { "AudioController", "InputController", "MenuController", "PhoneController", "ThemeController" }
 
 local overlay: ScreenGui? = nil
 
@@ -113,20 +114,54 @@ local function toggleOverlay()
 	end)
 end
 
+local VOLUME_ROWS: { { Key: string, Label: string } } = {
+	{ Key = "MusicVolume", Label = "Music volume" },
+	{ Key = "EffectsVolume", Label = "Effects volume" },
+	{ Key = "VehicleVolume", Label = "Vehicle volume" },
+	{ Key = "InterfaceVolume", Label = "Interface volume" },
+}
+
 function DebugController:Init()
 	PhoneController.Register("Settings", function(_context: string)
 		local reduced = ThemeController.IsReducedMotion()
-		return {
-			Title = "Settings",
-			Subtitle = "Accessibility and diagnostics",
-			Items = {
+		local items: { MenuController.Item } = {}
+		for _, entry in VOLUME_ROWS do
+			local value = AudioController.GetSetting(entry.Key)
+			table.insert(items, {
+				Id = entry.Key,
+				Label = entry.Label,
+				Caption = "Tap to change (saved to your profile)",
+				Detail = `{math.floor(value * 100 + 0.5)}%`,
+				OnPick = function()
+					local nextValue = value + 0.25
+					AudioController.SetSetting(entry.Key, if nextValue > 1.001 then 0 else nextValue)
+					PhoneController.Refresh()
+				end,
+			})
+		end
+		local function toggle(key: string, label: string, caption: string)
+			local on = AudioController.GetSetting(key) >= 0.5
+			table.insert(items, {
+				Id = key,
+				Label = label,
+				Caption = caption,
+				Detail = if on then "ON" else "OFF",
+				OnPick = function()
+					AudioController.SetSetting(key, if on then 0 else 1)
+					PhoneController.Refresh()
+				end,
+			})
+		end
+		toggle("TutorialHints", "Tutorial hints", "Show onboarding tips and objective arrows")
+		toggle("CameraShake", "Camera shake", "Explosions, gunfire and crashes")
+		for _, item in {
 				{
 					Id = "Motion",
 					Label = "Reduced motion",
 					Caption = "Less camera shake, FOV kicks and UI motion",
 					Detail = if reduced then "ON" else "OFF",
 					OnPick = function()
-						ThemeController.SetReducedMotion(not reduced)
+						AudioController.SetSetting("ReducedMotion", if reduced then 0 else 1)
 						PhoneController.Refresh()
 					end,
 				},
@@ -149,7 +184,13 @@ function DebugController:Init()
 						PhoneController.Refresh()
 					end,
 				},
-			},
+			} :: { MenuController.Item } do
+			table.insert(items, item)
+		end
+		return {
+			Title = "Settings",
+			Subtitle = "Audio, accessibility and diagnostics",
+			Items = items,
 		}
 	end)
 end

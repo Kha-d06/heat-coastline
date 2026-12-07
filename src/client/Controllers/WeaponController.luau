@@ -15,6 +15,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Audio = require(ReplicatedStorage.Shared.Config.Audio)
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
+local AudioController = require(script.Parent.AudioController)
 local CameraController = require(script.Parent.CameraController)
 local HudController = require(script.Parent.HudController)
 local InputController = require(script.Parent.InputController)
@@ -32,22 +33,19 @@ local slotIndex = 0
 
 local WeaponController = {}
 WeaponController.Name = "WeaponController"
-WeaponController.Dependencies = { "CameraController", "HudController", "InputController" }
+WeaponController.Dependencies = { "AudioController", "CameraController", "HudController", "InputController" }
 
 function WeaponController.GetEquipped(): string?
 	return equipped
 end
 
 local function playSound(id: string, parent: Instance, volume: number)
-	if id == "" then
-		return
-	end
-	local sound = Instance.new("Sound")
-	sound.SoundId = id
-	sound.Volume = volume
-	sound.Parent = parent
-	sound:Play()
-	Debris:AddItem(sound, 3)
+	AudioController.Play(id, parent, "Effects", volume)
+end
+
+local function gunshotFor(weaponId: string?): string
+	local specific = if weaponId then Audio.Weapons[weaponId] else nil
+	return if specific and specific ~= "" then specific else Audio.Gunshot
 end
 
 local function tracer(origin: Vector3, target: Vector3, color: Color3)
@@ -129,7 +127,7 @@ local function fire()
 	tracer(origin, if hit then hit.Position else origin + direction * definition.Range, color)
 	local character = player.Character
 	if character then
-		playSound(Audio.Gunshot, character, 0.5)
+		playSound(gunshotFor(id), character, 0.5)
 	end
 	CameraController.Shake(if definition.Slot == "Primary" then 0.15 else 0.08)
 	HudController.SetWeapon(definition.DisplayName, `{ammo} / {definition.Magazine}`)
@@ -186,7 +184,7 @@ function WeaponController:Start()
 		local shooter = Players:GetPlayerByUserId(effect.Shooter)
 		local character = shooter and shooter.Character
 		if character then
-			playSound(Audio.Gunshot, character, 0.6)
+			playSound(gunshotFor(effect.Weapon), character, 0.6)
 		end
 	end)
 

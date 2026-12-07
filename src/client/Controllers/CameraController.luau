@@ -36,8 +36,14 @@ function CameraController.AddFovKick(degrees: number)
 end
 
 -- Adds shake trauma 0..1 (stacks, decays).
+local shakeEnabled = true
+
+function CameraController.SetShakeEnabled(enabled: boolean)
+	shakeEnabled = enabled
+end
+
 function CameraController.Shake(amount: number)
-	if not ThemeController.IsReducedMotion() then
+	if shakeEnabled and not ThemeController.IsReducedMotion() then
 		trauma = math.clamp(trauma + amount, 0, 1)
 	end
 end

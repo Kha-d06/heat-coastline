@@ -627,3 +627,21 @@ event PrestigeRequest {
 	Call: SingleSync,
 	Data: u8
 }
+
+-- ── Settings (Phase 16) ──────────────────────────────────────────
+struct SettingEntry {
+	Key: string(..24),
+	Value: f32,
+}
+event SettingSet {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: SettingEntry
+}
+event SettingsSync {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: SettingEntry[..16]
+}

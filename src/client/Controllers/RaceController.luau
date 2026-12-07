@@ -69,6 +69,11 @@ function RaceController.SetWager(amount: number)
 	Net.ChallengeWager.Fire(math.max(0, math.floor(amount)))
 end
 
+function RaceController.IsRacing(): boolean
+	local status = current
+	return status ~= nil and (status.State == "Racing" or status.State == "Countdown")
+end
+
 function RaceController:Start()
 	Net.RaceUpdate.On(function(status)
 		if status.State == "Cancelled" or status.State == "Finished" then

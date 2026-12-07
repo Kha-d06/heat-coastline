@@ -12,6 +12,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Audio = require(ReplicatedStorage.Shared.Config.Audio)
 local Tags = require(ReplicatedStorage.Shared.Config.Tags)
 local Traffic = require(ReplicatedStorage.Shared.Config.Traffic)
 local RoadGraph = require(ReplicatedStorage.Shared.World.RoadGraph)
@@ -203,6 +204,14 @@ function PedestrianService:Start()
 		local now = os.clock()
 		for _, ped in peds do
 			if (ped.Model:GetPivot().Position - origin).Magnitude < Config.FleeRadius then
+				if ped.FleeFrom == nil and Audio.Scream ~= "" and ped.Model.PrimaryPart and math.random() < 0.4 then
+					local scream = Instance.new("Sound")
+					scream.SoundId = Audio.Scream
+					scream.Volume = 0.6
+					scream.RollOffMaxDistance = 120
+					scream.Parent = ped.Model.PrimaryPart
+					scream:Play()
+				end
 				ped.FleeFrom = origin
 				ped.FleeUntil = now + Config.FleeSeconds
 			end

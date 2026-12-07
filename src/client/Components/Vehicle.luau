@@ -18,6 +18,7 @@ local Cleanup = require(ReplicatedStorage.Shared.Core.Cleanup)
 local Component = require(ReplicatedStorage.Shared.Core.Component)
 local Radio = require(ReplicatedStorage.Shared.World.Radio)
 local Driving = require(ReplicatedStorage.Shared.Types.Driving)
+local AudioController = require(script.Parent.Parent.Controllers.AudioController)
 local VehicleController = require(script.Parent.Parent.Controllers.VehicleController)
 
 local player = Players.LocalPlayer
@@ -32,6 +33,7 @@ local function sound(parent: Instance, id: string, looped: boolean, volume: numb
 	s.Looped = looped
 	s.Volume = volume
 	s.RollOffMaxDistance = 220
+	s.SoundGroup = AudioController.Group("Vehicles")
 	s.Parent = parent
 	return s
 end
@@ -143,6 +145,16 @@ return Component.Define({
 		local siren = sound(chassis, Audio.Siren, true, 0.7)
 		local horn = sound(chassis, Audio.Horn, false, 0.8)
 		local nitroSound = sound(chassis, Audio.Nitro, false, 0.6)
+		local screech = sound(chassis, Audio.TireScreech, true, 0)
+		local rotorSound = if rotor then sound(chassis, Audio.RotorLoop, true, 0) else nil
+		for _, s in { screech, rotorSound } do
+			if s then
+				cleaner:Add(s)
+				s:Play()
+			end
+		end
+		local lastVelocity = Vector3.zero
+		local lastImpactAt = 0
 		local radio = Instance.new("Sound")
 		radio.Name = "RadioPlayer"
 		radio.Volume = 0.5
@@ -236,6 +248,24 @@ return Component.Define({
 				taillights.Transparency = if delta < math.abs(forwardSpeed) - 1 then 0 else 0.35
 			end
 			lastPos = chassis.Position
+
+			-- Tire screech follows sideways slip; big velocity drops are crashes.
+			local lateral = math.abs(velocity:Dot(chassis.CFrame.RightVector))
+			if screech then
+				local target = if lateral > 18 and math.abs(forwardSpeed) > 20 then math.clamp((lateral - 18) / 30, 0, 0.8) else 0
+				screech.Volume += (target - screech.Volume) * math.min(1, dt * 8)
+			end
+			if rotorSound then
+				local spinning = model:GetAttribute("DriverUserId") ~= nil and model:GetAttribute("Wrecked") ~= true
+				rotorSound.Volume += ((if spinning then 0.7 else 0) - rotorSound.Volume) * math.min(1, dt * 2)
+			end
+			local jolt = (lastVelocity - velocity).Magnitude
+			lastVelocity = velocity
+			local now = os.clock()
+			if jolt > 45 and now - lastImpactAt > 0.6 then
+				lastImpactAt = now
+				AudioController.Play(Audio.Impact, chassis, "Vehicles", math.clamp(jolt / 120, 0.3, 1))
+			end
 
 			if engine then
 				local ratio = if definition then math.abs(forwardSpeed) / definition.Handling.MaxSpeed else 0
