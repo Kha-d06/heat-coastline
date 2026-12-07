@@ -35,6 +35,12 @@ local GamePasses: { [string]: GamePass } = {
 		DisplayName = "Coastline VIP",
 		Caption = "Faster vehicle summons, free resprays, VIP badge",
 	},
+	CoastlinePass = {
+		Key = "CoastlinePass",
+		Id = 0,
+		DisplayName = "Coastline Pass (Premium)",
+		Caption = "Unlocks the premium track: exclusive wraps and badges every season",
+	},
 	DuffelPlus = {
 		Key = "DuffelPlus",
 		Id = 0,

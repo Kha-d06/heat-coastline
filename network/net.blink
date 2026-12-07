@@ -137,7 +137,7 @@ event RoadGraphSync {
 -- ── Vehicles & world services (Phase 2) ──────────────────────────
 enum VehicleSignalKind = { Horn, Headlights, Siren, NitroStart, NitroStop }
 enum ModCategory = { Engine, Brakes, Handling, Nitro, Armor, Respray, Plate, Repair, Refuel, Wrap, BodyKit, Rims, Underglow, Livery, Horn }
-enum MenuKind = { ModShop, Dealer, BlackMarket, Armory, Fence, Wardrobe, Property, JobBoard, RaceBoard, Heist, Generic }
+enum MenuKind = { ModShop, Dealer, BlackMarket, Armory, Fence, Wardrobe, Property, JobBoard, RaceBoard, Heist, Generic, CrewHQ }
 
 struct ModRequest {
 	Category: ModCategory,
@@ -560,6 +560,10 @@ struct CrewInfoData {
 	Tag: string(..5),
 	Role: string(..8),
 	Members: CrewMember[..12],
+	Level: u8,
+	Xp: f64,
+	NextXp: f64,
+	Vault: f64,
 }
 struct TurfEntry {
 	District: string(..24),
@@ -891,4 +895,95 @@ event HomeUpdate {
 	Type: Reliable,
 	Call: SingleSync,
 	Data: HomeStatus
+}
+
+-- ── Battle pass, crew vault, bounties, rivals, mentoring (Phase 29) ──
+struct CrewVaultRequest {
+	Deposit: boolean,
+	Amount: u32,
+}
+
+event CrewVault {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: CrewVaultRequest
+}
+
+struct PassClaimRequest {
+	Tier: u8,
+	Premium: boolean,
+}
+
+struct PassStatus {
+	Season: u16,
+	Xp: f64,
+	Tier: u8,
+	Premium: boolean,
+	EndsAt: f64,
+	Claimed: string(..8)[..128],
+}
+
+event PassClaim {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: PassClaimRequest
+}
+
+event PassUpdate {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: PassStatus
+}
+
+struct BountyRequest {
+	Target: f64,
+	Amount: u32,
+}
+
+event BountyPlace {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: BountyRequest
+}
+
+enum MentorOp = { Offer, Accept, Decline, End }
+
+struct MentorRequest {
+	Op: MentorOp,
+	Target: f64,
+}
+
+event MentorAction {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: MentorRequest
+}
+
+struct PersonEntry {
+	UserId: f64,
+	Name: string(..32),
+	Value: f64,
+}
+
+struct SocialStatus {
+	Bounties: PersonEntry[..32],
+	Rivals: PersonEntry[..16],
+	Mentor: PersonEntry?,
+	Mentees: PersonEntry[..8],
+	Offers: PersonEntry[..8],
+	Rookies: PersonEntry[..32],
+	Graduates: u16,
+	Rookie: boolean,
+}
+
+event SocialUpdate {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: SocialStatus
 }

@@ -49,6 +49,9 @@ local Template: Data.PlayerData = {
 	ActivityBests = {},
 	Furniture = {},
 	HomeOpen = false,
+	Pass = { Season = 0, Xp = 0, Claimed = {} },
+	MentorUserId = 0,
+	MentorGraduates = 0,
 	Ledger = {},
 	Settings = {},
 }

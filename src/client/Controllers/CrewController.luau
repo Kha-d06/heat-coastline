@@ -20,7 +20,7 @@ type Item = MenuController.Item
 type Invite = { CrewId: string, Name: string, From: string }
 
 local player = Players.LocalPlayer
-local info: Net.CrewInfoData = { Id = "", Name = "", Tag = "", Role = "", Members = {} }
+local info: Net.CrewInfoData = { Id = "", Name = "", Tag = "", Role = "", Members = {}, Level = 0, Xp = 0, NextXp = 0, Vault = 0 }
 local turf: { Net.TurfEntry } = {}
 local boards: { [string]: Net.SeasonBoardData } = {}
 local invites: { Invite } = {}
@@ -237,6 +237,12 @@ local function homePage(): Spec?
 	end
 
 	if info.Id ~= "" then
+		table.insert(items, {
+			Id = "Level",
+			Label = `Crew level {info.Level}`,
+			Caption = `{math.floor(info.Xp)}/{math.floor(info.NextXp)} XP · vault {Format.Money(info.Vault)} (HQ from level {Crews.HqLevel})`,
+			Disabled = true,
+		})
 		local enemy = player:GetAttribute("WarEnemy")
 		table.insert(items, {
 			Id = "War",
@@ -295,7 +301,7 @@ local function homePage(): Spec?
 	end
 
 	return {
-		Title = if info.Id ~= "" then `[{info.Tag}] {info.Name}` else "Crew",
+		Title = if info.Id ~= "" then `[{info.Tag}] {info.Name} · Lv {info.Level}` else "Crew",
 		Subtitle = if info.Id ~= ""
 			then `{#info.Members}/{Crews.MaxMembers} members · you are {info.Role}`
 			else "Not in a crew — found one or accept an invite",
@@ -323,14 +329,54 @@ function CrewController.GetInfo(): Net.CrewInfoData
 	return info
 end
 
+-- Crew HQ vault (opened by the HQ prompt; the server enforces level and role).
+local function hqMenu(_context: string): Spec?
+	if info.Id == "" then
+		return { Title = "Crew HQ", Subtitle = "Join a crew to use the HQ", Items = {} }
+	end
+	local items: { Item } = {}
+	local cap = Crews.VaultCap(math.max(info.Level, 1))
+	for _, amount in { 1000, 10000, 50000 } do
+		table.insert(items, {
+			Id = `Deposit{amount}`,
+			Label = `Deposit {Format.Money(amount)}`,
+			Disabled = info.Level < Crews.HqLevel,
+			OnPick = function()
+				Net.CrewVault.Fire({ Deposit = true, Amount = amount })
+			end,
+		})
+	end
+	if info.Role == "Leader" or info.Role == "Officer" then
+		for _, amount in { 1000, 10000, 50000 } do
+			table.insert(items, {
+				Id = `Withdraw{amount}`,
+				Label = `Withdraw {Format.Money(amount)}`,
+				Disabled = info.Level < Crews.HqLevel or info.Vault <= 0,
+				OnPick = function()
+					Net.CrewVault.Fire({ Deposit = false, Amount = amount })
+				end,
+			})
+		end
+	end
+	return {
+		Title = `[{info.Tag}] HQ · Level {info.Level}`,
+		Subtitle = if info.Level < Crews.HqLevel
+			then `The vault unlocks at crew level {Crews.HqLevel}`
+			else `Vault {Format.Money(info.Vault)} / {Format.Money(cap)}`,
+		Items = items,
+	}
+end
+
 function CrewController:Init()
 	PhoneController.Register("Crew", app)
+	MenuController.Register("CrewHQ", hqMenu)
 end
 
 function CrewController:Start()
 	Net.CrewInfo.On(function(data)
 		info = data
 		PhoneController.Refresh()
+		MenuController.Refresh()
 	end)
 	Net.CrewInvite.On(function(data)
 		local from = Players:GetPlayerByUserId(data.From)

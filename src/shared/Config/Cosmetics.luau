@@ -2,7 +2,7 @@
 -- Vehicle wraps (cosmetic only — no stat changes). Owned wraps live in
 -- PlayerData.Cosmetics.Wraps; applying one at a Mod Shop is free.
 
-export type WrapSource = "Store" | "Event" | "Infamy" | "Rank"
+export type WrapSource = "Store" | "Event" | "Infamy" | "Rank" | "Pass"
 
 export type WrapDefinition = {
 	Id: string,
@@ -61,6 +61,39 @@ local Wraps: { [string]: WrapDefinition } = {
 		Accent = Color3.fromRGB(200, 20, 40),
 		Source = "Infamy",
 		Caption = "Reach Infamy 1",
+	},
+	-- Coastline Pass rewards (Phase 29).
+	TideRunner = {
+		Id = "TideRunner",
+		DisplayName = "Tide Runner",
+		Material = Enum.Material.Foil,
+		Accent = Color3.fromRGB(40, 200, 255),
+		Source = "Pass",
+		Caption = "Coastline Pass tier 15 (free)",
+	},
+	AuroraFoil = {
+		Id = "AuroraFoil",
+		DisplayName = "Aurora Foil",
+		Material = Enum.Material.Foil,
+		Accent = Color3.fromRGB(150, 80, 255),
+		Source = "Pass",
+		Caption = "Coastline Pass tier 10 (premium)",
+	},
+	PrismNeon = {
+		Id = "PrismNeon",
+		DisplayName = "Prism Neon",
+		Material = Enum.Material.Glass,
+		Accent = Color3.fromRGB(255, 60, 180),
+		Source = "Pass",
+		Caption = "Coastline Pass tier 20 (premium)",
+	},
+	Solstice = {
+		Id = "Solstice",
+		DisplayName = "Solstice Gold",
+		Material = Enum.Material.Metal,
+		Accent = Color3.fromRGB(255, 190, 70),
+		Source = "Pass",
+		Caption = "Coastline Pass tier 30 (premium)",
 	},
 }
 

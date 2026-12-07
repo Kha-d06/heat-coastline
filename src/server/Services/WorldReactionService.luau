@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Events = require(ReplicatedStorage.Shared.Config.Events)
 local Racing = require(ReplicatedStorage.Shared.Config.Racing)
 local Reactions = require(ReplicatedStorage.Shared.Config.Reactions)
+local Social = require(ReplicatedStorage.Shared.Config.Social)
 local Regions = require(ReplicatedStorage.Shared.Config.World.Regions)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local Crime = require(ReplicatedStorage.Shared.Types.Crime)
@@ -24,6 +25,7 @@ local HeistService = require(script.Parent.HeistService)
 local PlayerSessionService = require(script.Parent.PlayerSessionService)
 local RaceService = require(script.Parent.RaceService)
 local RegionService = require(script.Parent.RegionService)
+local SocialService = require(script.Parent.SocialService)
 local TeamService = require(script.Parent.TeamService)
 local TurfService = require(script.Parent.TurfService)
 local WantedService = require(script.Parent.WantedService)
@@ -55,6 +57,7 @@ WorldReactionService.Dependencies = {
 	"PlayerSessionService",
 	"RaceService",
 	"RegionService",
+	"SocialService",
 	"TeamService",
 	"TurfService",
 	"WantedService",
@@ -207,6 +210,14 @@ function WorldReactionService:Start()
 		if kind ~= "Drag" then
 			WorldReactionService.Headline(headline)
 		end
+	end)
+	SocialService.BountyClaimed:Connect(function(claimer: Player, target: Player, amount: number)
+		if amount >= Social.Bounty.HeadlineAt then
+			WorldReactionService.Headline(`{claimer.DisplayName} cashes a ${amount} bounty on {target.DisplayName}`)
+		end
+	end)
+	SocialService.Rivalry:Connect(function(a: Player, b: Player)
+		WorldReactionService.Headline(`Bad blood: {a.DisplayName} and {b.DisplayName} are now rivals`)
 	end)
 	PlayerSessionService.ClientReady:Connect(function(session)
 		for _, item in backlog do

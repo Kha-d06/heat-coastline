@@ -83,6 +83,9 @@ local function applyPasses(player: Player)
 		player:SetAttribute("VIP", true)
 		MonetizationService.GrantBadge(player, Products.VIP.Badge)
 	end
+	if ownsPass(player, Products.GamePasses.CoastlinePass) then
+		player:SetAttribute("PassPremium", true)
+	end
 	if ownsPass(player, Products.GamePasses.DuffelPlus) then
 		player:SetAttribute("DuffelPlus", true)
 		DataService.Update(player, function(data)

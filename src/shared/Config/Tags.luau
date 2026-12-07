@@ -33,6 +33,9 @@ local Tags = table.freeze({
 	ApartmentEntrance = "ApartmentEntrance",
 	ShowroomPedestal = "ShowroomPedestal",
 	ShowroomCar = "ShowroomCar",
+
+	-- Crews (Phase 29)
+	CrewHQ = "CrewHQ",
 	RaceStart = "RaceStart",
 	RaceCheckpoint = "RaceCheckpoint",
 

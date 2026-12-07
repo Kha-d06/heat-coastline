@@ -117,6 +117,8 @@ local Economy = load(Shared .. ".Config.Economy")
 local Heists = load(Shared .. ".Config.Heists")
 local Customization = load(Shared .. ".Config.Customization")
 local Housing = load(Shared .. ".Config.Housing")
+local Pass = load(Shared .. ".Config.Pass")
+local Cosmetics = load(Shared .. ".Config.Cosmetics")
 local Vehicles = load(Shared .. ".Config.Vehicles")
 local Progression = load(Shared .. ".Config.Progression")
 local Pursuit = load(Shared .. ".Config.Pursuit")
@@ -318,6 +320,55 @@ test("every furniture piece fits in every apartment", function()
 			expect(reach < apartment.Size.X / 2 and reach < apartment.Size.Z / 2, itemId .. " in " .. apartmentId)
 			expect(item.Size.Y < apartment.Size.Y, itemId .. " height in " .. apartmentId)
 		end
+	end
+end)
+
+test("pass rewards reference real wraps", function()
+	expect(#Pass.Tiers == Pass.TierCount, "tier count")
+	for tier, rewards in Pass.Tiers do
+		for _, reward in { rewards.Free, rewards.Premium } do
+			if reward and reward.Kind == "Wrap" then
+				expect(Cosmetics.Wraps[reward.Id], `tier {tier} wrap {reward.Id}`)
+			end
+		end
+		-- Premium is cosmetic-only (product rule).
+		expect(rewards.Premium == nil or rewards.Premium.Kind ~= "Cash", `tier {tier} premium cash`)
+	end
+	expect(Pass.Season(1767225600) == 1, "season 1 starts at the epoch")
+end)
+
+test("service dependencies exist and form no cycle", function()
+	local dir = ROOT .. "/src/server/Services"
+	local deps = {}
+	for _, file in fs.readDir(dir) do
+		local name = string.match(file, "^(%w+)%.luau$")
+		if name then
+			local source = fs.readFile(dir .. "/" .. file)
+			local list = string.match(source, name .. "%.Dependencies = (%b{})") or "{}"
+			deps[name] = {}
+			for dep in string.gmatch(list, '"(%w+)"') do
+				table.insert(deps[name], dep)
+			end
+		end
+	end
+	local state = {}
+	local function visit(name: string, path: string)
+		expect(deps[name] ~= nil, "unknown dependency " .. name .. " via " .. path)
+		if state[name] == "done" or deps[name] == nil then
+			return
+		end
+		expect(state[name] ~= "visiting", "cycle: " .. path .. " -> " .. name)
+		if state[name] == "visiting" then
+			return
+		end
+		state[name] = "visiting"
+		for _, dep in deps[name] do
+			visit(dep, path .. " -> " .. name)
+		end
+		state[name] = "done"
+	end
+	for name in deps do
+		visit(name, "")
 	end
 end)
 

@@ -34,6 +34,8 @@ export type Record = {
 	Created: number,
 	Members: { [string]: string }, -- userId -> role
 	Names: { [string]: string }, -- userId -> last known display name
+	Xp: number, -- crew level progress (Crews.Levels)
+	Vault: number, -- shared clean cash, deposited/withdrawn at the Crew HQ
 }
 
 local recordStore: DataStore? = nil
@@ -92,6 +94,8 @@ local function sanitize(raw: any, id: string): Record?
 		Created = if type(raw.Created) == "number" then raw.Created else 0,
 		Members = members,
 		Names = names,
+		Xp = if type(raw.Xp) == "number" then math.max(0, raw.Xp) else 0,
+		Vault = if type(raw.Vault) == "number" then math.max(0, raw.Vault) else 0,
 	}
 end
 
@@ -134,7 +138,15 @@ local function mutate(crewId: string, mutator: (record: Record) -> boolean): Rec
 				if next(record.Members) == nil then
 					return nil -- empty crews are handled by the disband path
 				end
-				return { Name = record.Name, Tag = record.Tag, Created = record.Created, Members = record.Members, Names = record.Names }
+				return {
+					Name = record.Name,
+					Tag = record.Tag,
+					Created = record.Created,
+					Members = record.Members,
+					Names = record.Names,
+					Xp = record.Xp,
+					Vault = record.Vault,
+				}
 			end)
 		end)
 		stored = ok
@@ -190,7 +202,7 @@ local function sendInfo(player: Player)
 	local id = player:GetAttribute("Crew")
 	local record = if type(id) == "string" then records[id] else nil
 	if not record then
-		Net.CrewInfo.Fire(player, { Id = "", Name = "", Tag = "", Role = "", Members = {} })
+		Net.CrewInfo.Fire(player, { Id = "", Name = "", Tag = "", Role = "", Members = {}, Level = 0, Xp = 0, NextXp = 0, Vault = 0 })
 		return
 	end
 	local members: { Net.CrewMember } = {}
@@ -219,6 +231,10 @@ local function sendInfo(player: Player)
 		Tag = record.Tag,
 		Role = record.Members[key(player)] or "",
 		Members = members,
+		Level = Crews.LevelFor(record.Xp),
+		Xp = record.Xp,
+		NextXp = Crews.NextLevelXp(record.Xp),
+		Vault = record.Vault,
 	})
 end
 
@@ -349,6 +365,8 @@ local function onCreate(player: Player, request: Net.CrewCreateRequest)
 		Created = os.time(),
 		Members = { [key(player)] = "Leader" },
 		Names = { [key(player)] = player.DisplayName },
+		Xp = 0,
+		Vault = 0,
 	}
 	local store = recordStore
 	if store then
@@ -359,6 +377,8 @@ local function onCreate(player: Player, request: Net.CrewCreateRequest)
 				Created = record.Created,
 				Members = record.Members,
 				Names = record.Names,
+				Xp = 0,
+				Vault = 0,
 			})
 		end)
 	end
@@ -529,6 +549,95 @@ end
 
 -- Public API -----------------------------------------------------------------
 
+-- ── Crew levels & vault (Phase 29) ───────────────────────────────────
+local pendingXp: { [string]: number } = {}
+
+-- Queues crew XP; flushed to the DataStore in batches (see Start).
+function CrewService.AddXp(crewId: string, amount: number)
+	if crewId ~= "" and amount > 0 and records[crewId] then
+		pendingXp[crewId] = (pendingXp[crewId] or 0) + amount
+	end
+end
+
+function CrewService.GetLevel(crewId: string): number
+	local record = records[crewId]
+	return if record then Crews.LevelFor(record.Xp) else 0
+end
+
+local function flushXp()
+	for crewId, amount in pendingXp do
+		pendingXp[crewId] = nil
+		local before = CrewService.GetLevel(crewId)
+		local updated = mutate(crewId, function(current)
+			current.Xp += amount
+			return true
+		end)
+		if updated then
+			local after = Crews.LevelFor(updated.Xp)
+			for _, member in onlineMembers(updated) do
+				if after > before then
+					notify(member, "Success", `Crew level {after}! Vault cap now ${Crews.VaultCap(after)}`)
+				end
+			end
+			broadcast(updated)
+		end
+	end
+end
+
+-- Deposit or withdraw clean cash. Withdrawals need Officer+; the HQ prompt is the gate.
+function CrewService.Vault(player: Player, deposit: boolean, amount: number)
+	local crewId = player:GetAttribute("Crew")
+	local record = if type(crewId) == "string" then records[crewId] else nil
+	amount = math.floor(amount)
+	if not record or amount <= 0 then
+		return
+	end
+	local level = Crews.LevelFor(record.Xp)
+	if level < Crews.HqLevel then
+		return notify(player, "Warning", `The crew HQ unlocks at crew level {Crews.HqLevel}`)
+	end
+	local role = record.Members[key(player)]
+	if deposit then
+		local room = Crews.VaultCap(level) - record.Vault
+		amount = math.min(amount, room)
+		if amount <= 0 then
+			return notify(player, "Warning", "The vault is full — level up the crew")
+		end
+		if not EconomyService.Spend(player, "Cash", amount, "crew-vault-deposit") then
+			return notify(player, "Warning", "Not enough clean cash")
+		end
+		local updated = mutate(record.Id, function(current)
+			current.Vault += amount
+			return true
+		end)
+		if not updated then
+			EconomyService.Add(player, "Cash", amount, "crew-vault-refund")
+			return notify(player, "Warning", "Vault busy — try again")
+		end
+		notify(player, "Success", `Deposited ${amount}`)
+		broadcast(updated)
+	else
+		if role ~= "Leader" and role ~= "Officer" then
+			return notify(player, "Warning", "Only officers can withdraw")
+		end
+		local taken = 0
+		local updated = mutate(record.Id, function(current)
+			taken = math.min(amount, current.Vault)
+			if taken <= 0 then
+				return false
+			end
+			current.Vault -= taken
+			return true
+		end)
+		if not updated or taken <= 0 then
+			return notify(player, "Warning", "The vault is empty")
+		end
+		EconomyService.Add(player, "Cash", taken, "crew-vault-withdraw")
+		notify(player, "Success", `Withdrew ${taken}`)
+		broadcast(updated)
+	end
+end
+
 function CrewService.GetCrewId(player: Player): string?
 	local id = player:GetAttribute("Crew")
 	return if type(id) == "string" and id ~= "" then id else nil
@@ -561,6 +670,25 @@ function CrewService:Init()
 end
 
 function CrewService:Start()
+	-- Crew XP: a quarter of every member's rep, written in batches.
+	RankService.RepAdded:Connect(function(player: Player, _track, amount: number)
+		local crewId = player:GetAttribute("Crew")
+		if type(crewId) == "string" then
+			CrewService.AddXp(crewId, amount * Crews.XpPerRep)
+		end
+	end)
+	Net.CrewVault.On(function(player, request)
+		if limiter:Allow(player) then
+			CrewService.Vault(player, request.Deposit, request.Amount)
+		end
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(Crews.XpFlushSeconds)
+			flushXp()
+		end
+	end)
+	game:BindToClose(flushXp)
 	PlayerSessionService.ClientReady:Connect(function(session)
 		local player = session.Player
 		local cleaner = PlayerSessionService.GetCleaner(player)

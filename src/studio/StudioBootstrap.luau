@@ -1194,6 +1194,12 @@ local function buildPointsOfInterest(world: Instance)
 	dropPoint(bay, "DropDocksHelipad", Vector3.new(3428, 2, 380), "DropDocksHelipad", "Bayview", "Docks Helipad Drop")
 	dropPoint(poi, "DropCasinoRoof", Vector3.new(-320, 40, 445), "DropCasinoRoof", "PortSolara", "Casino Roof Drop")
 
+	-- Phase 29: Crew HQ (vault) in Bayview.
+	local hq = model(bay, "CrewHQ")
+	room(hq, "Hall", Vector3.new(3175, 2, -380), Vector3.new(60, 20, 40), "South", 12, Palette.Steel, true)
+	sign(hq, "CREW HQ", CFrame.new(3175, 26, -359), 30, Palette.NeonPink)
+	servicePoint(hq, "CrewVault", Tags.CrewHQ, Vector3.new(3175, 2, -385), Palette.NeonPink, { DisplayName = "Crew HQ" })
+
 	-- Phase 28: apartment entrances at the tower bases (positions live in Config/Housing).
 	for id, apartment in Housing.Apartments do
 		local door = block(poi, `{id}Entrance`, Vector3.new(6, 0.4, 6), CFrame.new(apartment.Entrance + Vector3.new(0, 0.2, 0)), apartment.Theme, Enum.Material.Neon)

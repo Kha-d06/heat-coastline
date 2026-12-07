@@ -102,6 +102,13 @@ ServicePoint.RepairBay = define(Tags.RepairBay, function(part, cleaner)
 	end)
 end)
 
+ServicePoint.CrewHQ = define(Tags.CrewHQ, function(part, cleaner)
+	local p = cleaner:Add(prompt(part, "Crew vault", "Crew HQ", 0))
+	cleaner:Connect(p.Triggered, function(player: Player)
+		Net.OpenMenu.Fire(player, { Kind = "CrewHQ", Context = "" })
+	end)
+end)
+
 ServicePoint.BlackMarket = define(Tags.BlackMarket, function(part, cleaner)
 	local p = cleaner:Add(prompt(part, "Deal", "Black Market", 0))
 	cleaner:Connect(p.Triggered, function(player: Player)
