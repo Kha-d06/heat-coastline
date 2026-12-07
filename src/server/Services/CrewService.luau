@@ -156,7 +156,9 @@ local function applyNametag(player: Player)
 		return
 	end
 	local tag = player:GetAttribute("CrewTag")
-	humanoid.DisplayName = if type(tag) == "string" and tag ~= "" then `[{tag}] {player.DisplayName}` else player.DisplayName
+	local title = player:GetAttribute("TitleText")
+	local name = if type(tag) == "string" and tag ~= "" then `[{tag}] {player.DisplayName}` else player.DisplayName
+	humanoid.DisplayName = if type(title) == "string" and title ~= "" then `{name} · {title}` else name
 end
 
 local function setMembership(player: Player, record: Record?)
@@ -562,6 +564,9 @@ function CrewService:Start()
 		local cleaner = PlayerSessionService.GetCleaner(player)
 		cleaner:Add(player.CharacterAdded:Connect(function(character)
 			character:WaitForChild("Humanoid", 10)
+			applyNametag(player)
+		end))
+		cleaner:Add(player:GetAttributeChangedSignal("TitleText"):Connect(function()
 			applyNametag(player)
 		end))
 		task.spawn(function()

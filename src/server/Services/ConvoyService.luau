@@ -21,6 +21,7 @@ local Heists = require(ReplicatedStorage.Shared.Config.Heists)
 local Tags = require(ReplicatedStorage.Shared.Config.Tags)
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+local Signal = require(ReplicatedStorage.Shared.Core.Signal)
 local CombatService = require(script.Parent.CombatService)
 local CrimeService = require(script.Parent.CrimeService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -48,8 +49,11 @@ type Run = {
 
 local active: { [Heists.RunKind]: Run } = {}
 
+local escortDelivered: Signal.Signal<Player> = Signal.new()
+
 local ConvoyService = {}
 ConvoyService.Name = "ConvoyService"
+ConvoyService.EscortDelivered = escortDelivered -- each paid escorting officer
 ConvoyService.Dependencies =
 	{ "CombatService", "CrimeService", "EconomyService", "HeistService", "RankService", "RoadNetworkService", "TeamService" }
 
@@ -171,6 +175,7 @@ local function deliver(run: Run)
 				EconomyService.Add(officer, "Cash", Escort.DeliveryBonus, "VipDelivered")
 				RankService.AddRep(officer, "Police", Escort.Rep)
 				Net.Notify.Fire(officer, { Kind = "Success", Text = `VIP delivered — +${Escort.DeliveryBonus}` })
+				escortDelivered:Fire(officer)
 			end
 		end
 	end

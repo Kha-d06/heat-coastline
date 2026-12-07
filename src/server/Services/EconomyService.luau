@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Data = require(ReplicatedStorage.Shared.Types.Data)
 local Economy = require(ReplicatedStorage.Shared.Config.Economy)
+local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local Signal = require(ReplicatedStorage.Shared.Core.Signal)
 local DataService = require(script.Parent.DataService)
@@ -105,7 +106,8 @@ function EconomyService.Launder(player: Player, amount: number, rate: number, re
 		data.Laundered.Day = day
 		data.Laundered.Amount = 0
 	end
-	local allowed = math.max(0, Economy.DailyLaunderCap - data.Laundered.Amount)
+	local cap = Economy.DailyLaunderCap + Progression.LaunderCapBonus(data.Businesses)
+	local allowed = math.max(0, cap - data.Laundered.Amount)
 	local dirty = math.min(math.floor(amount), data.DirtyCash, allowed)
 	if dirty <= 0 then
 		return 0

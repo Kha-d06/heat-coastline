@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Economy = require(ReplicatedStorage.Shared.Config.Economy)
+local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local DataService = require(script.Parent.DataService)
 local PlayerSessionService = require(script.Parent.PlayerSessionService)
 local Net = require(script.Parent.Parent.Net)
@@ -123,7 +124,7 @@ local function build(player: Player): Net.PrivateState?
 		Badge = data.Cosmetics.Badge,
 		Crew = data.Crew,
 		LaunderedToday = if data.Laundered.Day == day then data.Laundered.Amount else 0,
-		LaunderCap = Economy.DailyLaunderCap,
+		LaunderCap = Economy.DailyLaunderCap + Progression.LaunderCapBonus(data.Businesses),
 		RaceBest = raceBest,
 		JobCooldowns = cooldowns,
 	}

@@ -843,6 +843,9 @@ Builder.PhoneApps = {
 	{ Id = "Radio", Glyph = "♪", Label = "Radio", Token = "Accent.Cyan" },
 	{ Id = "Races", Glyph = "⚑", Label = "Races", Token = "Status.Warn" },
 	{ Id = "Police", Glyph = "✪", Label = "Police", Token = "Status.Police" },
+	{ Id = "Business", Glyph = "▤", Label = "Business", Token = "Money.Dirty" },
+	{ Id = "Profile", Glyph = "☺", Label = "Profile", Token = "Accent.Pink" },
+	{ Id = "Camera", Glyph = "◎", Label = "Camera", Token = "Accent.Cyan" },
 	{ Id = "Store", Glyph = "★", Label = "Store", Token = "Accent.Sunset" },
 	{ Id = "Settings", Glyph = "⚙", Label = "Settings", Token = "Text.Secondary" },
 }
@@ -885,8 +888,8 @@ function Builder.BuildPhone(): ScreenGui
 		Size = UDim2.new(1, 0, 1, -32),
 	})
 	local grid = Instance.new("UIGridLayout")
-	grid.CellSize = UDim2.fromOffset(84, 96)
-	grid.CellPadding = UDim2.fromOffset(6, 10)
+	grid.CellSize = UDim2.fromOffset(84, 88)
+	grid.CellPadding = UDim2.fromOffset(6, 6)
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	grid.Parent = home
@@ -894,14 +897,14 @@ function Builder.BuildPhone(): ScreenGui
 		button(app.Id, "", {
 			Parent = home,
 			LayoutOrder = index,
-			Size = UDim2.fromOffset(84, 96),
+			Size = UDim2.fromOffset(84, 88),
 			BackgroundTransparency = 1,
 			Stroke = false,
 			Children = {
 				label("Glyph", {
 					AnchorPoint = Vector2.new(0.5, 0),
 					Position = UDim2.fromScale(0.5, 0),
-					Size = UDim2.fromOffset(64, 64),
+					Size = UDim2.fromOffset(60, 60),
 					Text = app.Glyph,
 					TextXAlignment = Enum.TextXAlignment.Center,
 					BackgroundTransparency = 0.1,
@@ -909,7 +912,7 @@ function Builder.BuildPhone(): ScreenGui
 					Corner = "Large",
 				}),
 				label("Label", {
-					Position = UDim2.fromOffset(0, 70),
+					Position = UDim2.fromOffset(0, 64),
 					Size = UDim2.new(1, 0, 0, 20),
 					Text = app.Label,
 					TextXAlignment = Enum.TextXAlignment.Center,

@@ -28,7 +28,7 @@ export type LedgerEntry = {
 
 export type BusinessRecord = {
 	Level: number,
-	Stored: number, -- dirty cash waiting to be collected
+	Stored: number, -- clean cash waiting to be collected
 	LastTick: number, -- os.time() of the last income tick
 }
 

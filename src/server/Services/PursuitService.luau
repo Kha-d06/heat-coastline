@@ -23,6 +23,7 @@ local Pursuit = require(ReplicatedStorage.Shared.Config.Pursuit)
 local Tags = require(ReplicatedStorage.Shared.Config.Tags)
 local Traffic = require(ReplicatedStorage.Shared.Config.Traffic)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+local Signal = require(ReplicatedStorage.Shared.Core.Signal)
 local CombatService = require(script.Parent.CombatService)
 local CrimeService = require(script.Parent.CrimeService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -45,8 +46,13 @@ local k9Cooldown: { [string]: number } = {}
 local pitCooldown: { [Model]: number } = {}
 local washCooldown: { [Player]: number } = {}
 
+local pitted: Signal.Signal<Player> = Signal.new()
+local washed: Signal.Signal<Player> = Signal.new()
+
 local PursuitService = {}
 PursuitService.Name = "PursuitService"
+PursuitService.Pitted = pitted -- officer who landed a PIT
+PursuitService.Washed = washed -- player whose vehicle profile a car wash broke
 PursuitService.Dependencies = {
 	"CombatService",
 	"CrimeService",
@@ -215,6 +221,7 @@ local function pitSweep()
 						model:SetAttribute("SpinOutDir", if offset.X > 0 then 1 else -1)
 						model:SetAttribute("SpinOutUntil", workspace:GetServerTimeNow() + settings.SpinSeconds)
 						RankService.AddRep(officer, "Police", settings.Rep)
+						pitted:Fire(officer)
 						notify(officer, "Success", "PIT!")
 						notify(driver, "Danger", "You got PIT'd!")
 					end
@@ -432,6 +439,7 @@ local function washSweep()
 						notify(driver, "Warning", "Police are watching — lose them first")
 					elseif EconomyService.Spend(driver, "Cash", settings.Price, "CarWash") then
 						WantedService.BreakProfile(driver, "Vehicle")
+						washed:Fire(driver)
 					else
 						notify(driver, "Warning", `Car wash costs ${settings.Price}`)
 					end

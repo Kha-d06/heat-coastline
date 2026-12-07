@@ -694,3 +694,51 @@ event RoadblockCall {
 	Call: SingleSync,
 	Data: u8
 }
+
+-- ── Progression (Phase 20) ───────────────────────────────────────
+enum ProgressOp = { BuyBusiness, UpgradeBusiness, CollectBusiness, BuySlot, SetTitle }
+struct ProgressRequest {
+	Op: ProgressOp,
+	Id: string(..24),
+}
+struct ChallengeEntry {
+	Id: string(..24),
+	Text: string(..64),
+	Progress: u32,
+	Goal: u32,
+	Done: boolean,
+	Weekly: boolean,
+}
+struct BusinessEntry {
+	Id: string(..24),
+	Level: u8,
+	Stored: u32,
+}
+struct ProgressData {
+	Challenges: ChallengeEntry[..8],
+	DailyResetAt: f64,
+	WeeklyResetAt: f64,
+	Businesses: BusinessEntry[..8],
+	GarageSlots: u8,
+	Title: string(..24),
+	Achievements: string(..24)[..64],
+}
+event ProgressAction {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: ProgressRequest
+}
+event ProgressSync {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: ProgressData
+}
+-- Car meet: vote for a player's ride (UserId) during the current round.
+event MeetVote {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: u32
+}

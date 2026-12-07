@@ -153,8 +153,8 @@ function GarageService.Buy(player: Player, modelId: string): boolean
 	for _ in data.Vehicles do
 		count += 1
 	end
-	if count >= MAX_GARAGE then
-		notify(player, "Warning", "Your garage is full")
+	if count >= math.min(MAX_GARAGE, data.GarageSlots) then
+		notify(player, "Warning", "Your garage is full — buy a slot in the Profile app")
 		return false
 	end
 	if not EconomyService.Spend(player, "Cash", definition.Price, `BuyVehicle:{modelId}`) then
