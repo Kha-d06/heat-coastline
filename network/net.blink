@@ -669,3 +669,19 @@ event TutorialAction {
 	Call: SingleSync,
 	Data: TutorialOp
 }
+
+-- ── Heist roles & dynamic crimes (Phase 18) ──────────────────────
+enum HeistRole = { None, Hacker, Driver, Muscle, Lookout }
+event HeistRoleSet {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: HeistRole
+}
+-- Lookout intel: positions of police near the crew's heist (cleared when empty).
+event LookoutPing {
+	From: Server,
+	Type: Unreliable,
+	Call: SingleSync,
+	Data: vector[..12]
+}

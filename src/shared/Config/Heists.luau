@@ -137,6 +137,126 @@ local Definitions: { [string]: HeistDefinition } = {
 			{ Kind = "Escape", Objective = "Lose the escort" },
 		},
 	},
+	-- Quick street crime: one hack, grab the cassette, walk away. Several per map.
+	Atm = {
+		Id = "Atm",
+		DisplayName = "ATM",
+		Crime = "Robbery",
+		HeatBonus = -60,
+		MinPolice = 0,
+		CooldownSeconds = 420,
+		TimeLimit = 150,
+		EscapeRadius = 160,
+		Rep = 25,
+		Stages = {
+			{ Kind = "Hack", Objective = "Glitch the ATM's timing", Minigame = "Timing", Difficulty = 1, Loud = true },
+			{ Kind = "Grab", Objective = "Pull the cash cassette" },
+			{ Kind = "Escape", Objective = "Walk it off" },
+		},
+	},
+	CourierVan = {
+		Id = "CourierVan",
+		DisplayName = "Courier Van",
+		Crime = "Robbery",
+		HeatBonus = 0,
+		MinPolice = 0,
+		CooldownSeconds = 0,
+		TimeLimit = 180,
+		EscapeRadius = 300,
+		Rep = 120,
+		Stages = {
+			{ Kind = "Grab", Objective = "Grab the parcels", Loud = true },
+			{ Kind = "Escape", Objective = "Get clear of the van" },
+		},
+	},
+}
+
+export type RoleId = "Hacker" | "Driver" | "Muscle" | "Lookout"
+export type RoleDefinition = { Id: RoleId, DisplayName: string, Caption: string, Order: number }
+
+-- Crew roles: picked in the phone Heists app, bonuses apply while in a heist.
+local Roles: { [RoleId]: RoleDefinition } = {
+	Hacker = { Id = "Hacker", DisplayName = "Hacker", Caption = "Easier hacks, faster drills", Order = 1 },
+	Driver = { Id = "Driver", DisplayName = "Driver", Caption = "Crew escapes 20% closer", Order = 2 },
+	Muscle = { Id = "Muscle", DisplayName = "Muscle", Caption = "Take 20% less damage mid-heist", Order = 3 },
+	Lookout = { Id = "Lookout", DisplayName = "Lookout", Caption = "Crew sees nearby police on the map", Order = 4 },
+}
+
+export type RunKind = "ArmoredConvoy" | "CourierVan" | "VipEscort"
+
+export type RunDefinition = {
+	Kind: RunKind,
+	DisplayName: string,
+	Vehicle: string, -- Config/Vehicles id
+	Color: string,
+	Plate: string,
+	HeistId: string?, -- disabled runs become this heist site; nil for escorts
+	IntervalSeconds: number,
+	FirstDelaySeconds: number,
+	Speed: number,
+	HealthMultiplier: number,
+	DisableHealthFraction: number,
+	Crates: number,
+	CrateValue: number,
+	MinRouteNodes: number,
+	DrillDoors: boolean,
+}
+
+-- Scheduled road runs (ConvoyService). Each kind runs independently.
+local Runs: { [RunKind]: RunDefinition } = {
+	ArmoredConvoy = {
+		Kind = "ArmoredConvoy",
+		DisplayName = "Armored Convoy",
+		Vehicle = "ArmoredTruck",
+		Color = "Gunmetal",
+		Plate = "SECURE",
+		HeistId = "ArmoredConvoy",
+		IntervalSeconds = 900,
+		FirstDelaySeconds = 240,
+		Speed = 38,
+		HealthMultiplier = 1,
+		DisableHealthFraction = 0.5,
+		Crates = 4,
+		CrateValue = 4000,
+		MinRouteNodes = 6,
+		DrillDoors = true,
+	},
+	CourierVan = {
+		Kind = "CourierVan",
+		DisplayName = "Courier Van",
+		Vehicle = "Van",
+		Color = "TaxiYellow",
+		Plate = "PARCEL",
+		HeistId = "CourierVan",
+		IntervalSeconds = 420,
+		FirstDelaySeconds = 120,
+		Speed = 44,
+		HealthMultiplier = 0.5,
+		DisableHealthFraction = 0.5,
+		Crates = 2,
+		CrateValue = 1500,
+		MinRouteNodes = 5,
+		DrillDoors = false,
+	},
+	-- Police side: escort the motorcade to its destination for steady pay;
+	-- criminals who stop it earn a ransom instead.
+	VipEscort = {
+		Kind = "VipEscort",
+		DisplayName = "VIP Motorcade",
+		Vehicle = "Sedan",
+		Color = "Midnight",
+		Plate = "VIP 01",
+		HeistId = nil,
+		IntervalSeconds = 1200,
+		FirstDelaySeconds = 480,
+		Speed = 30,
+		HealthMultiplier = 1.5,
+		DisableHealthFraction = 0.3,
+		Crates = 0,
+		CrateValue = 0,
+		MinRouteNodes = 8,
+		DrillDoors = false,
+	},
 }
 
 export type ToolDefinition = { DisplayName: string, Price: number, RankRequired: number, Max: number, Caption: string }
@@ -165,13 +285,28 @@ return table.freeze({
 	LaserOnFraction = 0.6,
 	DrillRange = 40,
 	MinigameMinSeconds = 2.5,
-	Convoy = table.freeze({
-		IntervalSeconds = 900,
-		FirstDelaySeconds = 240,
-		Speed = 38, -- studs/s along the road graph
-		DisableHealthFraction = 0.5,
-		CrateCount = 4,
-		CrateValue = 4000,
-		MinRouteNodes = 6,
+	Roles = Roles,
+	RoleLootBonus = 0.05, -- per distinct role among participants
+	HackerDifficultyDelta = -1,
+	HackerDrillMultiplier = 1.25,
+	DriverEscapeMultiplier = 0.8,
+	MuscleDamageMultiplier = 0.8,
+	LookoutPingSeconds = 8,
+	LookoutRadius = 450,
+	Runs = Runs,
+	Escort = table.freeze({
+		Radius = 120, -- police within this of the VIP earn pay
+		PayPerMinute = 600,
+		DeliveryBonus = 2500,
+		Rep = 150,
+		Ransom = 6000,
+		RansomRep = 200,
+	}),
+	-- One heist per hour gets boosted loot + rep (deterministic by server time).
+	HotHeist = table.freeze({
+		RotationSeconds = 3600,
+		LootMultiplier = 1.25,
+		RepMultiplier = 1.5,
+		Pool = table.freeze({ "GasStation", "Jewelry", "Bank", "CargoShip", "Casino", "Atm" }),
 	}),
 })

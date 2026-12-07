@@ -601,6 +601,19 @@ local function buildGasStation(parent: Instance, name: string, center: Vector3, 
 	end
 end
 
+-- Street ATM: hack the screen (Timing), then pull the cassette. `yaw` faces the road.
+local function buildAtm(parent: Instance, name: string, position: Vector3, yaw: number)
+	local atm = model(parent, name)
+	local base = CFrame.new(position) * CFrame.Angles(0, yaw, 0)
+	block(atm, "Housing", Vector3.new(4, 7, 3), base * CFrame.new(0, 3.5, 0), rgb(46, 50, 60), Enum.Material.Metal)
+	neon(atm, "Header", Vector3.new(4.2, 0.8, 3.2), base * CFrame.new(0, 7.4, 0), Palette.NeonCyan)
+	local screen = block(atm, "Screen", Vector3.new(2.4, 1.6, 0.3), base * CFrame.new(0, 4.6, -1.6), rgb(20, 80, 120), Enum.Material.Glass)
+	tag(screen, Tags.HackPanel)
+	local cassette = block(atm, "Cassette", Vector3.new(2, 0.8, 0.4), base * CFrame.new(0, 2.6, -1.6), rgb(30, 30, 34), Enum.Material.Metal)
+	tag(cassette, Tags.LootPile, { Value = 900, HoldSeconds = 2.5 })
+	setHeistModel(atm, "Atm", "ATM")
+end
+
 local function buildJewelry(parent: Instance, center: Vector3)
 	local store = model(parent, "LumenJewelers")
 	room(store, "Shell", center, Vector3.new(90, 20, 64), "East", 12, Palette.Wall, true)
@@ -837,6 +850,10 @@ local function buildPointsOfInterest(world: Instance)
 	witness(poi, "Pedestrian1", Vector3.new(-60, 2, -40))
 	witness(poi, "Pedestrian2", Vector3.new(-300, 2, 280))
 	witness(poi, "Pedestrian3", Vector3.new(60, 2, 300))
+	-- Street ATMs (screen faces the road).
+	buildAtm(poi, "AtmMarket", Vector3.new(60, 2, 19), math.pi)
+	buildAtm(poi, "AtmDowntown", Vector3.new(-190, 2, -19), 0)
+	buildAtm(poi, "AtmBoardwalk", Vector3.new(19, 2, 310), -math.pi / 2)
 	-- Armored convoy endpoints.
 	marker(poi, "ConvoyStartSolara", Vector3.new(6, 6, 6), CFrame.new(-250, 5, 0), Tags.ConvoyRoute)
 
@@ -861,6 +878,7 @@ local function buildPointsOfInterest(world: Instance)
 	tag(bayMarina, Tags.Marina, { DisplayName = "Bayview Harbor Marina" })
 	witness(bay, "DockWorker", Vector3.new(3300, 2, 80))
 	witness(bay, "Local", Vector3.new(2700, 2, 40))
+	buildAtm(bay, "AtmOldTown", Vector3.new(2800, 2, 19), math.pi)
 	marker(bay, "ConvoyEndBayview", Vector3.new(6, 6, 6), CFrame.new(3050, 5, 0), Tags.ConvoyRoute)
 	for _, position in { Vector3.new(2675, 2, -400), Vector3.new(2925, 2, -400), Vector3.new(2675, 2, 380), Vector3.new(2925, 2, 380) } do
 		house(bay, "TownHouse", position)

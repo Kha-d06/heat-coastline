@@ -21,6 +21,7 @@ local Cleanup = require(ReplicatedStorage.Shared.Core.Cleanup)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local Signal = require(ReplicatedStorage.Shared.Core.Signal)
 local Minigame = require(ReplicatedStorage.Shared.World.Minigame)
+local CombatService = require(script.Parent.CombatService)
 local CrimeService = require(script.Parent.CrimeService)
 local HeistToolService = require(script.Parent.HeistToolService)
 local LootService = require(script.Parent.LootService)
@@ -76,7 +77,7 @@ local escaped: Signal.Signal<Player, Site> = Signal.new()
 
 local HeistService = {}
 HeistService.Name = "HeistService"
-HeistService.Dependencies = { "CrimeService", "HeistToolService", "LootService", "PlayerSessionService", "RankService", "TeamService" }
+HeistService.Dependencies = { "CombatService", "CrimeService", "HeistToolService", "LootService", "PlayerSessionService", "RankService", "TeamService" }
 HeistService.Started = started
 HeistService.Ended = ended
 HeistService.Escaped = escaped
@@ -87,6 +88,48 @@ local STAGE_TAG: { [Heists.StageKind]: string } = {
 	Hack = Tags.HackPanel,
 	Drill = Tags.VaultDoor,
 }
+
+local function roleOf(player: Player): Heists.RoleId?
+	local role = player:GetAttribute("HeistRole")
+	if type(role) == "string" and Heists.Roles[role :: Heists.RoleId] then
+		return role :: Heists.RoleId
+	end
+	return nil
+end
+
+local function siteHasRole(site: Site, role: Heists.RoleId): boolean
+	for player in site.Participants do
+		if roleOf(player) == role then
+			return true
+		end
+	end
+	return false
+end
+
+local function distinctRoles(site: Site): number
+	local seen: { [string]: boolean } = {}
+	local count = 0
+	for player in site.Participants do
+		local role = roleOf(player)
+		if role and not seen[role] then
+			seen[role] = true
+			count += 1
+		end
+	end
+	return count
+end
+
+-- Deterministic "heist of the hour": same answer on every server at the same time.
+local function hotHeistAt(now: number): (string, number)
+	local hot = Heists.HotHeist
+	local epoch = math.floor(now / hot.RotationSeconds)
+	local index = (epoch * 7 + 3) % #hot.Pool + 1
+	return hot.Pool[index], (epoch + 1) * hot.RotationSeconds
+end
+
+local function isHot(id: string): boolean
+	return ReplicatedStorage:GetAttribute("HotHeist") == id
+end
 
 local function notify(player: Player, kind: "Info" | "Success" | "Warning" | "Danger", text: string)
 	Net.Notify.Fire(player, { Kind = kind, Text = text })
@@ -317,6 +360,11 @@ local function complete(site: Site, target: Target, player: Player)
 	local stage = site.Definition.Stages[target.Stage]
 	local value = target.Part:GetAttribute("Value")
 	local loot = if type(value) == "number" then value else Heists.DefaultLootValue
+	local multiplier = 1 + Heists.RoleLootBonus * distinctRoles(site)
+	if isHot(site.Definition.Id) then
+		multiplier *= Heists.HotHeist.LootMultiplier
+	end
+	loot = math.floor(loot * multiplier)
 	if stage.Kind == "Grab" or stage.Kind == "Smash" then
 		local bagged = LootService.AddLoot(player, loot)
 		if bagged > 0 then
@@ -358,6 +406,9 @@ local function issueMinigame(site: Site, target: Target, player: Player)
 	local stage = site.Definition.Stages[target.Stage]
 	local kind: "Hack" | "Timing" = if stage.Minigame == "Timing" then "Timing" else "Hack"
 	local difficulty = stage.Difficulty or 1
+	if roleOf(player) == "Hacker" then
+		difficulty = math.max(1, difficulty + Heists.HackerDifficultyDelta)
+	end
 	local seed = math.random(1, 2 ^ 30)
 	local token = nextToken
 	nextToken += 1
@@ -592,6 +643,79 @@ function HeistService.GetSites(): { [Model]: Site }
 	return sites
 end
 
+-- True while the player is a participant of an active heist.
+function HeistService.IsInHeist(player: Player): boolean
+	for _, site in sites do
+		if site.State == "Active" and site.Participants[player] and not site.Escaped[player] then
+			return true
+		end
+	end
+	return false
+end
+
+function HeistService.IsHot(id: string): boolean
+	return isHot(id)
+end
+
+local function onRoleSet(player: Player, role: Net.HeistRole)
+	if not TeamService.IsCriminal(player) then
+		return
+	end
+	if HeistService.IsInHeist(player) then
+		notify(player, "Warning", "Can't swap roles mid-heist")
+		return
+	end
+	if role == "None" then
+		player:SetAttribute("HeistRole", nil)
+		notify(player, "Info", "Heist role cleared")
+	elseif Heists.Roles[role :: Heists.RoleId] then
+		player:SetAttribute("HeistRole", role)
+		notify(player, "Success", `Role: {Heists.Roles[role :: Heists.RoleId].DisplayName}`)
+	end
+end
+
+local lookoutClock = 0
+local function lookoutPings(dt: number)
+	lookoutClock += dt
+	if lookoutClock < Heists.LookoutPingSeconds then
+		return
+	end
+	lookoutClock = 0
+	local police = TeamService.GetPlayers("Police")
+	for _, site in sites do
+		if site.State == "Active" and siteHasRole(site, "Lookout") then
+			local points: { Vector3 } = {}
+			for _, officer in police do
+				local root = rootOf(officer)
+				if root and (root.Position - site.Center).Magnitude <= Heists.LookoutRadius and #points < 12 then
+					table.insert(points, root.Position)
+				end
+			end
+			for player in site.Participants do
+				if player.Parent == Players and not site.Escaped[player] then
+					Net.LookoutPing.Fire(player, points)
+				end
+			end
+		end
+	end
+end
+
+local function refreshHotHeist()
+	local id, endsAt = hotHeistAt(workspace:GetServerTimeNow())
+	if ReplicatedStorage:GetAttribute("HotHeist") ~= id then
+		ReplicatedStorage:SetAttribute("HotHeist", id)
+		ReplicatedStorage:SetAttribute("HotHeistEndsAt", endsAt)
+		local definition = Heists.Definitions[id]
+		if definition then
+			for _, player in Players:GetPlayers() do
+				if TeamService.IsCriminal(player) then
+					notify(player, "Info", `Heist of the hour: {definition.DisplayName} — bonus loot & rep`)
+				end
+			end
+		end
+	end
+end
+
 local laserClock = 0
 local function tick(dt: number)
 	local now = workspace:GetServerTimeNow()
@@ -615,15 +739,19 @@ local function tick(dt: number)
 				local drill = target.Drill
 				if drill and not drill.Jammed and not target.Done then
 					local defended = false
+					local rate = 1
 					for player in site.Participants do
 						local root = rootOf(player)
 						if root and not restrained(player) and (root.Position - target.Part.Position).Magnitude <= Heists.DrillRange then
 							defended = true
+							if roleOf(player) == "Hacker" then
+								rate = Heists.HackerDrillMultiplier
+							end
 						end
 					end
 					if defended then
 						local stage = site.Definition.Stages[target.Stage]
-						drill.Progress = math.min(1, drill.Progress + dt / (stage.Seconds or 30))
+						drill.Progress = math.min(1, drill.Progress + dt * rate / (stage.Seconds or 30))
 						target.Part:SetAttribute("DrillProgress", drill.Progress)
 						local label = drill.Gui:FindFirstChild("Label")
 						if label and label:IsA("TextLabel") then
@@ -639,18 +767,26 @@ local function tick(dt: number)
 				end
 			end
 
-			-- Escapes / drop-outs.
+			-- Escapes / drop-outs. A Driver in the crew shortens the getaway.
+			local escapeRadius = site.Definition.EscapeRadius
+			if siteHasRole(site, "Driver") then
+				escapeRadius *= Heists.DriverEscapeMultiplier
+			end
 			local remaining = 0
 			for player in site.Participants do
 				if not site.Escaped[player] then
 					local root = rootOf(player)
 					if player.Parent ~= Players or player:GetAttribute("Jailed") or not TeamService.IsCriminal(player) then
 						site.Escaped[player] = false
-					elseif root and (root.Position - site.Center).Magnitude > site.Definition.EscapeRadius then
+					elseif root and (root.Position - site.Center).Magnitude > escapeRadius then
 						local carrying = LootService.GetDuffel(player)
 						if carrying > 0 then
 							site.Escaped[player] = true
-							RankService.AddRep(player, "Criminal", site.Definition.Rep * LiveEvent.Multiplier("HeistRep"))
+							local repMultiplier = LiveEvent.Multiplier("HeistRep")
+							if isHot(site.Definition.Id) then
+								repMultiplier *= Heists.HotHeist.RepMultiplier
+							end
+							RankService.AddRep(player, "Criminal", site.Definition.Rep * repMultiplier)
 							escaped:Fire(player, site)
 							Net.HeistUpdate.Fire(player, {
 								Heist = site.Definition.Id,
@@ -706,6 +842,20 @@ function HeistService:Start()
 		end
 	end)
 	Net.MinigameResult.On(onMinigameResult)
+	Net.HeistRoleSet.On(onRoleSet)
+	CombatService.AddDamageModifier(function(victim: Player, _attacker: Player?, _amount: number): number
+		if roleOf(victim) == "Muscle" and HeistService.IsInHeist(victim) then
+			return Heists.MuscleDamageMultiplier
+		end
+		return 1
+	end)
+	refreshHotHeist()
+	task.spawn(function()
+		while true do
+			task.wait(30)
+			refreshHotHeist()
+		end
+	end)
 	PlayerSessionService.SessionEnding:Connect(function(session)
 		for token, entry in pending do
 			if entry.Player == session.Player then
@@ -718,6 +868,7 @@ function HeistService:Start()
 		accumulator += dt
 		if accumulator >= 0.1 then
 			tick(accumulator)
+			lookoutPings(accumulator)
 			accumulator = 0
 		end
 	end)

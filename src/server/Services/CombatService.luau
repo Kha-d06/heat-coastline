@@ -296,6 +296,14 @@ function CombatService.ArrestBy(victim: Player, officer: Player?): boolean
 	return true
 end
 
+type DamageModifier = (victim: Player, attacker: Player?, amount: number) -> number
+local damageModifiers: { DamageModifier } = {}
+
+-- Modifiers return a multiplier for incoming damage (e.g. heist Muscle role).
+function CombatService.AddDamageModifier(modifier: DamageModifier)
+	table.insert(damageModifiers, modifier)
+end
+
 -- Central damage entry point (weapons, explosions, scripted hazards).
 function CombatService.ApplyDamage(attacker: Player?, victim: Player, amount: number, weaponId: string?): boolean
 	local humanoid, root = humanoidOf(victim)
@@ -307,6 +315,12 @@ function CombatService.ApplyDamage(attacker: Player?, victim: Player, amount: nu
 		return false
 	end
 	if victim:GetAttribute("Cuffed") then
+		return false
+	end
+	for _, modifier in damageModifiers do
+		amount *= modifier(victim, attacker, amount)
+	end
+	if amount <= 0 then
 		return false
 	end
 	if attacker then

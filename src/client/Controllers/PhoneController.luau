@@ -246,8 +246,68 @@ local function jobsApp(_context: string): Spec?
 	}
 end
 
-local function heistsApp(_context: string): Spec?
+local ROLE_ORDER: { Net.HeistRole } = { "None", "Hacker", "Driver", "Muscle", "Lookout" }
+
+local function rolesApp(): Spec
 	local items: { Item } = {}
+	local currentRole = player:GetAttribute("HeistRole")
+	for _, role in ROLE_ORDER do
+		local definition = if role ~= "None" then Heists.Roles[role :: Heists.RoleId] else nil
+		local selected = (role == "None" and currentRole == nil) or currentRole == role
+		table.insert(items, {
+			Id = role,
+			Label = if definition then definition.DisplayName else "No role",
+			Caption = if definition then definition.Caption else "Play without a specialty",
+			Detail = if selected then "SELECTED" else nil,
+			OnPick = function()
+				Net.HeistRoleSet.Fire(role)
+				task.delay(0.3, PhoneController.Back)
+			end,
+		})
+	end
+	local bonus = math.floor(Heists.RoleLootBonus * 100)
+	return { Title = "Crew role", Subtitle = `+{bonus}% loot per different role in the crew`, Items = items }
+end
+
+local function nearestPlace(name: string): Net.Place?
+	local best: Net.Place? = nil
+	local bestDistance = math.huge
+	local from = myPosition()
+	for _, candidate in placesIn("Heist") do
+		if candidate.Name == name then
+			local distance = (candidate.Position - from).Magnitude
+			if distance < bestDistance then
+				best = candidate
+				bestDistance = distance
+			end
+		end
+	end
+	return best
+end
+
+local function waypointPick(position: Vector3, label: string): () -> ()
+	return function()
+		GpsController.SetWaypoint(position, label)
+		PhoneController.Toggle(false)
+	end
+end
+
+local function heistsApp(context: string): Spec?
+	if context == "Roles" then
+		return rolesApp()
+	end
+	local items: { Item } = {}
+	local role = player:GetAttribute("HeistRole")
+	local roleDefinition = if type(role) == "string" then Heists.Roles[role :: Heists.RoleId] else nil
+	table.insert(items, {
+		Id = "Role",
+		Label = `Role: {if roleDefinition then roleDefinition.DisplayName else "none"}`,
+		Caption = if roleDefinition then roleDefinition.Caption else "Pick a crew specialty",
+		Detail = "CHANGE",
+		OnPick = function()
+			PhoneController.Navigate("Heists", "Roles")
+		end,
+	})
 	local list: { Heists.HeistDefinition } = {}
 	for _, definition in Heists.Definitions do
 		table.insert(list, definition)
@@ -255,39 +315,43 @@ local function heistsApp(_context: string): Spec?
 	table.sort(list, function(a: Heists.HeistDefinition, b: Heists.HeistDefinition): boolean
 		return a.Rep < b.Rep
 	end)
+	local hot = ReplicatedStorage:GetAttribute("HotHeist")
 	for _, definition in list do
 		local state = ReplicatedStorage:GetAttribute(`Heist_{definition.Id}`)
 		local status = if type(state) == "string" then state else "Unavailable"
-		local place: Net.Place? = nil
-		for _, candidate in placesIn("Heist") do
-			if candidate.Name == definition.DisplayName then
-				place = candidate
-				break
-			end
-		end
-		if definition.Id == "ArmoredConvoy" then
-			local position = ReplicatedStorage:GetAttribute("ConvoyPosition")
-			status = if ReplicatedStorage:GetAttribute("ConvoyActive") then "On the road" else "Not scheduled"
-			if typeof(position) == "Vector3" then
-				place = { Id = "Convoy", Name = definition.DisplayName, Category = "Heist", Position = position }
+		local place: Net.Place? = nearestPlace(definition.DisplayName)
+		local runPosition = ReplicatedStorage:GetAttribute(`Run_{definition.Id}`)
+		if Heists.Runs[definition.Id :: Heists.RunKind] then
+			if typeof(runPosition) == "Vector3" then
+				status = "On the road"
+				place = { Id = definition.Id, Name = definition.DisplayName, Category = "Heist", Position = runPosition }
+			elseif status ~= "Active" then
+				status = "Not scheduled"
 			end
 		end
 		local target = place
+		local isHot = hot == definition.Id
 		table.insert(items, {
 			Id = definition.Id,
-			Label = definition.DisplayName,
-			Caption = `{#definition.Stages} stages · {definition.Rep} rep`,
+			Label = if isHot then `HOT · {definition.DisplayName}` else definition.DisplayName,
+			Caption = `{#definition.Stages} stages · {definition.Rep} rep`
+				.. (if isHot then ` · x{Heists.HotHeist.RepMultiplier} rep` else ""),
 			Detail = string.upper(status),
 			Disabled = target == nil,
-			OnPick = if target
-				then function()
-					GpsController.SetWaypoint(target.Position, definition.DisplayName)
-					PhoneController.Toggle(false)
-				end
-				else nil,
+			OnPick = if target then waypointPick(target.Position, definition.DisplayName) else nil,
 		})
 	end
-	return { Title = "Heists", Subtitle = "Open = ready · Cooldown = recently hit", Items = items }
+	local motorcade = ReplicatedStorage:GetAttribute("Run_VipEscort")
+	local escort = Heists.Runs.VipEscort
+	table.insert(items, {
+		Id = "VipEscort",
+		Label = escort.DisplayName,
+		Caption = "Stop it for a ransom",
+		Detail = if typeof(motorcade) == "Vector3" then "ON THE ROAD" else "NOT SCHEDULED",
+		Disabled = typeof(motorcade) ~= "Vector3",
+		OnPick = if typeof(motorcade) == "Vector3" then waypointPick(motorcade, escort.DisplayName) else nil,
+	})
+	return { Title = "Heists", Subtitle = "Open = ready · HOT = bonus loot this hour", Items = items }
 end
 
 local function garageApp(_context: string): Spec?
