@@ -61,6 +61,8 @@ local killed: Signal.Signal<Player, Player?> = Signal.new()
 local damaged: Signal.Signal<Player, Player, number> = Signal.new()
 -- Parts/models with attribute Damageable=true (convoy trucks, AI units, cameras) hit by weapons.
 local structureDamaged: Signal.Signal<Instance, number, Player> = Signal.new()
+-- (shooter, muzzle position) for every validated shot: pedestrians flee, audio, AI.
+local shotFired: Signal.Signal<Player, Vector3> = Signal.new()
 
 local CombatService = {}
 CombatService.Name = "CombatService"
@@ -79,6 +81,7 @@ CombatService.Downed = downed
 CombatService.Arrested = arrested
 CombatService.Killed = killed
 CombatService.Damaged = damaged
+CombatService.ShotFired = shotFired
 CombatService.StructureDamaged = structureDamaged
 
 local function runtime(player: Player): Runtime
@@ -468,6 +471,7 @@ local function onFire(player: Player, request: { Origin: Vector3, Direction: Vec
 	if direction.Magnitude < 0.5 or direction.Magnitude > 1.5 then
 		return
 	end
+	shotFired:Fire(player, root.Position)
 	direction = direction.Unit
 	local origin = request.Origin
 	local tolerance = Combat.OriginTolerance + root.AssemblyLinearVelocity.Magnitude * 0.3

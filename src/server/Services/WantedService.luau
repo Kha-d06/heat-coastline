@@ -57,6 +57,7 @@ type Record = {
 }
 
 local records: { [Player]: Record } = {}
+local detectionModifiers: { (suspect: Player, position: Vector3) -> number } = {}
 local starsChanged: Signal.Signal<Player, number, number> = Signal.new()
 local arrestedSignal: Signal.Signal<Player, Player?, number> = Signal.new()
 -- Extra observers (AI police) that can identify suspects: (suspect, root) -> seen?
@@ -298,8 +299,19 @@ local function matchesVehicle(rec: Record, model: Model): boolean
 end
 
 -- Can any officer currently identify this suspect?
+local function coverScale(suspect: Player, position: Vector3): number
+	local scale = 1
+	for _, modifier in detectionModifiers do
+		scale *= math.max(0, modifier(suspect, position))
+	end
+	return scale
+end
+
 local function isSpotted(suspect: Player, rec: Record, root: BasePart): boolean
-	local scale = detectionScale()
+	local scale = detectionScale() * coverScale(suspect, root.Position)
+	if scale <= 0 then
+		return false
+	end
 	local vehicle = VehicleService.GetOccupied(suspect)
 	for _, officer in TeamService.GetPlayers("Police") do
 		local officerRoot = rootOf(officer)
@@ -403,6 +415,11 @@ local function jailCell(): BasePart?
 		end
 	end
 	return if #options > 0 then options[math.random(1, #options)] else nil
+end
+
+-- Multiplies police sighting ranges for a suspect (traffic cover, hide spots → 0).
+function WantedService.AddDetectionModifier(modifier: (suspect: Player, position: Vector3) -> number)
+	table.insert(detectionModifiers, modifier)
 end
 
 function WantedService.AddObserver(observer: (suspect: Player, root: BasePart) -> boolean)
