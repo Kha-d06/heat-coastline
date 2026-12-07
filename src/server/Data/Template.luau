@@ -4,7 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Data = require(ReplicatedStorage.Shared.Types.Data)
 local Economy = require(ReplicatedStorage.Shared.Config.Economy)
 
-local CURRENT_SCHEMA = 2
+local CURRENT_SCHEMA = 3
 
 local Template: Data.PlayerData = {
 	SchemaVersion = CURRENT_SCHEMA,
@@ -37,6 +37,13 @@ local Template: Data.PlayerData = {
 	Laundered = { Day = 0, Amount = 0 },
 	Receipts = {},
 	Entitlements = {},
+	Tutorial = { Track = "", Step = 0, Completed = false, Skipped = false },
+	Challenges = { DailyKey = 0, WeeklyKey = 0, Progress = {}, Claimed = {} },
+	Achievements = {},
+	Title = "",
+	Businesses = {},
+	GarageSlots = 4,
+	PrivateServer = {},
 	Stats = {},
 	Ledger = {},
 	Settings = {},

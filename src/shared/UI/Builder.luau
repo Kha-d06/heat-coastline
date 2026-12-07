@@ -1017,6 +1017,86 @@ function Builder.BuildPhone(): ScreenGui
 	return gui
 end
 
+-- ── Coach (tutorial + challenge tracker, Phase 17) ───────────────────
+function Builder.BuildCoach(): ScreenGui
+	local gui = screen("Coach", 8)
+	glass("Card", {
+		Parent = gui,
+		Visible = false,
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -16, 0.45, 0),
+		Size = UDim2.fromOffset(300, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Padding = 12,
+		List = { Padding = 6 },
+		Children = {
+			label("Header", {
+				LayoutOrder = 1,
+				Size = UDim2.new(1, 0, 0, 16),
+				Text = "TUTORIAL",
+				TextScaled = true,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Tokens = { TextColor3 = "Accent.Cyan" },
+			}),
+			label("Title", {
+				LayoutOrder = 2,
+				Size = UDim2.new(1, 0, 0, 24),
+				Text = "",
+				TextScaled = true,
+				TextXAlignment = Enum.TextXAlignment.Left,
+			}),
+			label("Body", {
+				LayoutOrder = 3,
+				Size = UDim2.fromScale(1, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				Text = "",
+				TextWrapped = true,
+				TextSize = 15,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Tokens = { TextColor3 = "Text.Secondary" },
+			}),
+			bar("Progress", "Accent.Cyan", 4),
+			button("Skip", "Skip tutorial", {
+				LayoutOrder = 5,
+				Size = UDim2.new(1, 0, 0, 28),
+				TextSize = 14,
+			}),
+		},
+	})
+	glass("Tracker", {
+		Parent = gui,
+		Visible = false,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -16, 0.62, 0),
+		Size = UDim2.fromOffset(300, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Padding = 10,
+		List = { Padding = 4 },
+		Children = {
+			label("Header", {
+				LayoutOrder = 0,
+				Size = UDim2.new(1, 0, 0, 16),
+				Text = "CHALLENGES",
+				TextScaled = true,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Tokens = { TextColor3 = "Accent.Sunset" },
+			}),
+			label("Lines", {
+				LayoutOrder = 1,
+				Size = UDim2.fromScale(1, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				Text = "",
+				TextWrapped = true,
+				TextSize = 14,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Tokens = { TextColor3 = "Text.Secondary" },
+			}),
+		},
+	})
+	ThemeApply.ApplyTree(gui)
+	return gui
+end
+
 -- Builders registered per screen.
 Builder.Screens = {
 	HUD = Builder.BuildHud,
@@ -1024,6 +1104,7 @@ Builder.Screens = {
 	Menu = Builder.BuildMenu,
 	Minigame = Builder.BuildMinigame,
 	Phone = Builder.BuildPhone,
+	Coach = Builder.BuildCoach,
 } :: { [string]: () -> ScreenGui }
 
 -- Idempotent: replaces any existing screen with the same name under `parent`.

@@ -26,6 +26,12 @@ export type LedgerEntry = {
 	Reason: string,
 }
 
+export type BusinessRecord = {
+	Level: number,
+	Stored: number, -- dirty cash waiting to be collected
+	LastTick: number, -- os.time() of the last income tick
+}
+
 export type PlayerData = {
 	SchemaVersion: number,
 	Cash: number,
@@ -47,6 +53,14 @@ export type PlayerData = {
 	Laundered: { Day: number, Amount: number },
 	Receipts: { [string]: number }, -- PurchaseId -> granted at (idempotent ProcessReceipt)
 	Entitlements: { [string]: boolean }, -- one-time product grants already delivered
+	-- v3: onboarding + progression
+	Tutorial: { Track: string, Step: number, Completed: boolean, Skipped: boolean },
+	Challenges: { DailyKey: number, WeeklyKey: number, Progress: { [string]: number }, Claimed: { [string]: boolean } },
+	Achievements: { [string]: number }, -- id -> unlocked at (os.time)
+	Title: string, -- equipped title id ("" = none)
+	Businesses: { [string]: BusinessRecord },
+	GarageSlots: number,
+	PrivateServer: { [string]: number }, -- owner settings for their private servers
 	Stats: { [string]: number },
 	Ledger: { LedgerEntry },
 	Settings: { [string]: number },

@@ -18,6 +18,8 @@ local ThemeController = require(script.Parent.ThemeController)
 
 local player = Players.LocalPlayer
 
+local Net = require(script.Parent.Parent.Net)
+
 local DebugController = {}
 DebugController.Name = "DebugController"
 DebugController.Dependencies = { "AudioController", "InputController", "MenuController", "PhoneController", "ThemeController" }
@@ -153,6 +155,14 @@ function DebugController:Init()
 			})
 		end
 		toggle("TutorialHints", "Tutorial hints", "Show onboarding tips and objective arrows")
+		table.insert(items, {
+			Id = "RestartTutorial",
+			Label = "Restart tutorial",
+			Caption = "Replay the guided intro for your current team",
+			OnPick = function()
+				Net.TutorialAction.Fire("Restart")
+			end,
+		})
 		toggle("CameraShake", "Camera shake", "Explosions, gunfire and crashes")
 		for _, item in {
 				{

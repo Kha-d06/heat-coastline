@@ -23,6 +23,19 @@ Migrations[1] = function(data)
 	end
 end
 
+-- v2 -> v3: onboarding + progression. Existing players skip the tutorial (they already
+-- know the game) and get garage slots for every car they already own.
+Migrations[2] = function(data)
+	data.Tutorial = { Track = "", Step = 0, Completed = true, Skipped = true }
+	local owned = 0
+	if type(data.Vehicles) == "table" then
+		for _ in data.Vehicles :: { [any]: any } do
+			owned += 1
+		end
+	end
+	data.GarageSlots = math.max(4, owned)
+end
+
 local function migrate(data: { [string]: any }, targetVersion: number)
 	local version = tonumber(data.SchemaVersion) or 1
 	while version < targetVersion do

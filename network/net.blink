@@ -645,3 +645,27 @@ event SettingsSync {
 	Call: SingleSync,
 	Data: SettingEntry[..16]
 }
+
+-- ── Tutorial (Phase 17) ──────────────────────────────────────────
+enum TutorialOp = { OpenedPhone, Skip, Restart }
+struct TutorialStatus {
+	Track: string(..16),
+	Step: u8,
+	Total: u8,
+	Title: string(..48),
+	Text: string(..160),
+	Waypoint: vector?,
+	Done: boolean,
+}
+event TutorialState {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: TutorialStatus
+}
+event TutorialAction {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: TutorialOp
+}

@@ -14,6 +14,7 @@ local Tags = require(ReplicatedStorage.Shared.Config.Tags)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 local Water = require(ReplicatedStorage.Shared.Config.Water)
+local Signal = require(ReplicatedStorage.Shared.Core.Signal)
 local RateLimiter = require(ReplicatedStorage.Shared.Util.RateLimiter)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -28,6 +29,9 @@ local buyLimiter = RateLimiter.new(3, 0.5)
 
 local GarageService = {}
 GarageService.Name = "GarageService"
+-- (player, model id) after a successful summon.
+local summoned: Signal.Signal<Player, string> = Signal.new()
+GarageService.Summoned = summoned
 GarageService.Dependencies = { "VehicleService", "DataService", "EconomyService", "RoadNetworkService" }
 
 local function notify(player: Player, kind: "Info" | "Success" | "Warning" | "Danger", text: string)
@@ -132,6 +136,7 @@ function GarageService.Summon(player: Player, uid: string): boolean
 	})
 	DataService.MarkChanged(player)
 	Net.VehicleReady.Fire(player, spawnAt.Position)
+	summoned:Fire(player, record.Model)
 	return true
 end
 
