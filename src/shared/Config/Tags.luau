@@ -50,6 +50,10 @@ local Tags = table.freeze({
 	SpawnPoint = "SpawnPoint",
 	Marina = "Marina",
 	Helipad = "Helipad",
+
+	-- Getaways (Phase 19)
+	HideSpot = "HideSpot",
+	CarWash = "CarWash",
 })
 
 return Tags

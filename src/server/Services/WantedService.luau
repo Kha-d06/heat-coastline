@@ -359,6 +359,13 @@ local function breakProfile(player: Player, kind: "Vehicle" | "Outfit")
 end
 WantedService.BreakProfile = breakProfile
 
+-- The vehicle model police have on file for this suspect (nil when none).
+function WantedService.GetVehicleProfile(player: Player): Model?
+	local rec = records[player]
+	local profile = rec and rec.Vehicle
+	return if profile then profile.Model else nil
+end
+
 local function tick(dt: number)
 	local now = os.clock()
 	for player, rec in records do

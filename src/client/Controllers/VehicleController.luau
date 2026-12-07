@@ -42,6 +42,7 @@ type Drive = {
 	Descend: boolean,
 	Steer: number,
 	FlippedFor: number,
+	SpinApplied: number,
 	LastVelocity: Vector3,
 }
 
@@ -187,6 +188,17 @@ local function step(current: Drive, dt: number)
 	local steerInput = math.clamp(move.X, -1, 1)
 	if disabled then
 		throttle = 0
+	end
+	-- PIT maneuver (server sets SpinOutUntil/SpinOutDir): lose grip, kick a yaw spin once.
+	local spinUntil = numberAttribute(model, "SpinOutUntil", 0)
+	if workspace:GetServerTimeNow() < spinUntil then
+		gripMultiplier *= 0.15
+		throttle = 0
+		if current.SpinApplied ~= spinUntil then
+			current.SpinApplied = spinUntil
+			local direction = numberAttribute(model, "SpinOutDir", 1)
+			chassis:ApplyAngularImpulse(chassis.CFrame.UpVector * direction * chassis.AssemblyMass * 9)
+		end
 	end
 
 	local cf = chassis.CFrame
@@ -412,6 +424,7 @@ local function startDriving(seat: BasePart)
 		Descend = false,
 		Steer = 0,
 		FlippedFor = 0,
+		SpinApplied = 0,
 		LastVelocity = chassis.AssemblyLinearVelocity,
 	}
 	drive = current

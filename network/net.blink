@@ -685,3 +685,12 @@ event LookoutPing {
 	Call: SingleSync,
 	Data: vector[..12]
 }
+
+-- ── Police upgrades & getaways (Phase 19) ────────────────────────
+-- Police: request a radio roadblock ahead of the nearest wanted suspect (payload unused).
+event RoadblockCall {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: u8
+}

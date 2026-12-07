@@ -614,6 +614,32 @@ local function buildAtm(parent: Instance, name: string, position: Vector3, yaw: 
 	setHeistModel(atm, "Atm", "ATM")
 end
 
+-- Getaway props: dumpsters/hedges (HideSpot) and a drive-through car wash (CarWash volume).
+local function hideSpot(parent: Instance, name: string, position: Vector3, hedge: boolean)
+	local size = if hedge then Vector3.new(8, 5, 4) else Vector3.new(6, 5, 4)
+	local color = if hedge then rgb(46, 110, 52) else rgb(36, 84, 64)
+	local spot = block(parent, name, size, CFrame.new(position + Vector3.new(0, size.Y / 2, 0)), color, if hedge then Enum.Material.Grass else Enum.Material.Metal)
+	tag(spot, Tags.HideSpot)
+end
+
+local function carWash(parent: Instance, name: string, center: Vector3)
+	local wash = model(parent, name)
+	for _, z in { -8, 8 } do
+		block(wash, "Wall", Vector3.new(30, 10, 1), CFrame.new(center + Vector3.new(0, 5, z)), Palette.WallLight, Enum.Material.Plaster)
+	end
+	block(wash, "Roof", Vector3.new(30, 1, 17), CFrame.new(center + Vector3.new(0, 10.5, 0)), Palette.WallLight, Enum.Material.Metal)
+	neon(wash, "Trim", Vector3.new(30.4, 0.6, 17.4), CFrame.new(center + Vector3.new(0, 10, 0)), Palette.NeonCyan)
+	for _, x in { -8, 0, 8 } do
+		block(wash, "Brush", Vector3.new(1.2, 8, 1.2), CFrame.new(center + Vector3.new(x, 5, -6)), rgb(40, 120, 230), Enum.Material.Fabric)
+		block(wash, "Brush", Vector3.new(1.2, 8, 1.2), CFrame.new(center + Vector3.new(x, 5, 6)), rgb(40, 120, 230), Enum.Material.Fabric)
+	end
+	local volume = block(wash, "WashVolume", Vector3.new(28, 6, 14), CFrame.new(center + Vector3.new(0, 3, 0)), rgb(120, 200, 255), Enum.Material.ForceField)
+	volume.Transparency = 0.85
+	volume.CanCollide = false
+	tag(volume, Tags.CarWash, { DisplayName = "Car Wash" })
+	sign(wash, "SUDS CAR WASH $250", CFrame.new(center + Vector3.new(-15.6, 13, 0)) * CFrame.Angles(0, -math.pi / 2, 0), 18, Palette.NeonCyan)
+end
+
 local function buildJewelry(parent: Instance, center: Vector3)
 	local store = model(parent, "LumenJewelers")
 	room(store, "Shell", center, Vector3.new(90, 20, 64), "East", 12, Palette.Wall, true)
@@ -850,6 +876,12 @@ local function buildPointsOfInterest(world: Instance)
 	witness(poi, "Pedestrian1", Vector3.new(-60, 2, -40))
 	witness(poi, "Pedestrian2", Vector3.new(-300, 2, 280))
 	witness(poi, "Pedestrian3", Vector3.new(60, 2, 300))
+	-- Getaways: dumpsters in the side streets, a car wash behind Sundrop Fuel.
+	hideSpot(poi, "DumpsterA", Vector3.new(-215, 2, 40), false)
+	hideSpot(poi, "DumpsterB", Vector3.new(215, 2, -40), false)
+	hideSpot(poi, "DumpsterC", Vector3.new(40, 2, -215), false)
+	hideSpot(poi, "HedgeA", Vector3.new(-40, 2, 215), true)
+	carWash(poi, "SolaraCarWash", Vector3.new(-90, 2, 190))
 	-- Street ATMs (screen faces the road).
 	buildAtm(poi, "AtmMarket", Vector3.new(60, 2, 19), math.pi)
 	buildAtm(poi, "AtmDowntown", Vector3.new(-190, 2, -19), 0)
@@ -878,6 +910,9 @@ local function buildPointsOfInterest(world: Instance)
 	tag(bayMarina, Tags.Marina, { DisplayName = "Bayview Harbor Marina" })
 	witness(bay, "DockWorker", Vector3.new(3300, 2, 80))
 	witness(bay, "Local", Vector3.new(2700, 2, 40))
+	hideSpot(bay, "DockDumpster", Vector3.new(2800, 2, -60), false)
+	hideSpot(bay, "TownHedge", Vector3.new(2800, 2, 300), true)
+	carWash(bay, "BayviewCarWash", Vector3.new(2710, 2, 190))
 	buildAtm(bay, "AtmOldTown", Vector3.new(2800, 2, 19), math.pi)
 	marker(bay, "ConvoyEndBayview", Vector3.new(6, 6, 6), CFrame.new(3050, 5, 0), Tags.ConvoyRoute)
 	for _, position in { Vector3.new(2675, 2, -400), Vector3.new(2925, 2, -400), Vector3.new(2675, 2, 380), Vector3.new(2925, 2, 380) } do
@@ -894,6 +929,7 @@ local function buildPointsOfInterest(world: Instance)
 	room(shack, "Shack", Vector3.new(900, 1, 840), Vector3.new(30, 12, 24), "North", 8, rgb(90, 70, 50), true)
 	servicePoint(shack, "MarshFence", Tags.Fence, Vector3.new(900, 1, 845), Palette.NeonAmber, { DisplayName = "Saltmarsh Fence" })
 	tag(marker(shack, "MarshSafehouse", Vector3.new(6, 6, 6), CFrame.new(900, 4, 840)), Tags.Safehouse, { DisplayName = "Marsh Hideout" })
+	hideSpot(outskirts, "MarshReeds", Vector3.new(870, 1, 810), true)
 	spawnLocation(shack, "MarshSpawn", Vector3.new(940, 1, 800), BrickColor.new("Hot pink"))
 
 	-- Debug probe for streaming tests (Phase 0).

@@ -711,6 +711,20 @@ local function deploy(player: Player, kind: "SpikeStrip" | "Roadblock")
 		return
 	end
 	state.LastDeploy = os.clock()
+	local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit
+	local ahead = root.Position + look * 8
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { player.Character :: Instance }
+	local ground = workspace:Raycast(ahead + Vector3.new(0, 4, 0), Vector3.new(0, -20, 0), params)
+	local base = if ground then ground.Position else ahead - Vector3.new(0, 3, 0)
+	CombatService.PlaceDeployable(player, kind, base, look, nil)
+end
+
+-- Places a police deployable at `base` facing `look` (also used by radio roadblock calls).
+-- Counts toward the owner's per-kind cap; `lifetime` defaults to DeployableLifetime.
+function CombatService.PlaceDeployable(player: Player, kind: "SpikeStrip" | "Roadblock", base: Vector3, look: Vector3, lifetime: number?): BasePart
+	local state = runtime(player)
 	local list = state.Deployed[kind]
 	local max = if kind == "SpikeStrip" then Combat.SpikeStripMax else Combat.RoadblockMax
 	while #list >= max do
@@ -719,14 +733,6 @@ local function deploy(player: Player, kind: "SpikeStrip" | "Roadblock")
 			oldest:Destroy()
 		end
 	end
-
-	local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit
-	local ahead = root.Position + look * 8
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { player.Character :: Instance }
-	local ground = workspace:Raycast(ahead + Vector3.new(0, 4, 0), Vector3.new(0, -20, 0), params)
-	local base = if ground then ground.Position else ahead - Vector3.new(0, 3, 0)
 
 	local part = Instance.new("Part")
 	part.Anchored = true
@@ -774,13 +780,14 @@ local function deploy(player: Player, kind: "SpikeStrip" | "Roadblock")
 	end
 	part.Parent = workspace
 	table.insert(list, part)
-	task.delay(Combat.DeployableLifetime, function()
+	task.delay(lifetime or Combat.DeployableLifetime, function()
 		local index = table.find(list, part)
 		if index then
 			table.remove(list, index)
 		end
 		part:Destroy()
 	end)
+	return part
 end
 
 -- ── Lifecycle ──────────────────────────────────────────────────────
