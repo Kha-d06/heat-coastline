@@ -62,6 +62,7 @@ export type PlayerData = {
 	GarageSlots: number,
 	PrivateServer: { [string]: number }, -- owner settings for their private servers
 	Stats: { [string]: number },
+	Preps: { [string]: { [string]: boolean } }, -- finale heist id -> completed prep ids
 	Ledger: { LedgerEntry },
 	Settings: { [string]: number },
 }

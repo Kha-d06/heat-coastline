@@ -62,6 +62,9 @@ export type Site = {
 	Lasers: { BasePart },
 	Dynamic: boolean,
 	Cleaner: Cleanup.Cleaner,
+	Leader: Player?, -- who started the current run
+	LootBonus: number, -- run multipliers set by start hooks (heist preps)
+	EscapeBonus: number,
 }
 
 type Pending = { Player: Player, Site: Site, Target: Target, Kind: string, Answer: string, IssuedAt: number }
@@ -70,6 +73,7 @@ local sites: { [Model]: Site } = {}
 local pending: { [number]: Pending } = {}
 local nextToken = 1
 local siteCounter = 0
+local startHooks: { (site: Site, leader: Player) -> () } = {}
 
 local started: Signal.Signal<Site> = Signal.new()
 local ended: Signal.Signal<Site, boolean> = Signal.new()
@@ -307,6 +311,12 @@ local function begin(site: Site, player: Player): boolean
 	site.State = "Active"
 	site.Model:SetAttribute("State", "Active")
 	site.Deadline = workspace:GetServerTimeNow() + definition.TimeLimit
+	site.Leader = player
+	site.LootBonus = 1
+	site.EscapeBonus = 1
+	for _, hook in startHooks do
+		hook(site, player)
+	end
 	started:Fire(site)
 	publishSiteState()
 	log:Info(`{player.Name} started {site.Key}`)
@@ -360,7 +370,9 @@ local function complete(site: Site, target: Target, player: Player)
 	local stage = site.Definition.Stages[target.Stage]
 	local value = target.Part:GetAttribute("Value")
 	local loot = if type(value) == "number" then value else Heists.DefaultLootValue
-	local multiplier = (1 + Heists.RoleLootBonus * distinctRoles(site)) * LiveEvent.Multiplier(`HeistLoot_{site.Definition.Id}`)
+	local multiplier = (1 + Heists.RoleLootBonus * distinctRoles(site))
+		* LiveEvent.Multiplier(`HeistLoot_{site.Definition.Id}`)
+		* site.LootBonus
 	if isHot(site.Definition.Id) then
 		multiplier *= Heists.HotHeist.LootMultiplier
 	end
@@ -558,6 +570,9 @@ function HeistService.RegisterSite(model: Model, dynamic: boolean?): Site?
 		Lasers = {},
 		Dynamic = dynamic == true,
 		Cleaner = Cleanup.new(),
+		Leader = nil,
+		LootBonus = 1,
+		EscapeBonus = 1,
 	}
 	for index, stage in definition.Stages do
 		local tag = STAGE_TAG[stage.Kind]
@@ -641,6 +656,11 @@ end
 
 function HeistService.GetSites(): { [Model]: Site }
 	return sites
+end
+
+-- Runs when a heist starts, before Started fires (adjust Deadline/LootBonus/EscapeBonus).
+function HeistService.AddStartHook(hook: (site: Site, leader: Player) -> ())
+	table.insert(startHooks, hook)
 end
 
 -- True while the player is a participant of an active heist.
@@ -768,7 +788,7 @@ local function tick(dt: number)
 			end
 
 			-- Escapes / drop-outs. A Driver in the crew shortens the getaway.
-			local escapeRadius = site.Definition.EscapeRadius
+			local escapeRadius = site.Definition.EscapeRadius * site.EscapeBonus
 			if siteHasRole(site, "Driver") then
 				escapeRadius *= Heists.DriverEscapeMultiplier
 			end

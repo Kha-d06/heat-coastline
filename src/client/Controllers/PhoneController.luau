@@ -40,7 +40,7 @@ local auxSelection: { number } = {}
 
 local gui: ScreenGui
 local device: Frame
-local home: Frame
+local home: ScrollingFrame
 local view: Frame
 local current: { App: string, Context: string }? = nil
 local history: { { App: string, Context: string } } = {}
@@ -557,7 +557,7 @@ end
 function PhoneController:Init()
 	gui = Screens.Get("Phone")
 	device = Screens.Frame(gui, "Device")
-	home = Screens.Frame(device, "Home")
+	home = Screens.Scrolling(device, "Home")
 	view = Screens.Frame(device, "AppView")
 	PhoneController.Register("Map", mapApp)
 	PhoneController.Register("Jobs", jobsApp)

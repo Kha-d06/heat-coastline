@@ -837,6 +837,7 @@ Builder.PhoneApps = {
 	{ Id = "Map", Glyph = "⌖", Label = "Map/GPS", Token = "Accent.Cyan" },
 	{ Id = "Jobs", Glyph = "▣", Label = "Jobs", Token = "Status.Ok" },
 	{ Id = "Heists", Glyph = "◆", Label = "Heists", Token = "Accent.Pink" },
+	{ Id = "Plans", Glyph = "✎", Label = "Plans", Token = "Accent.Violet" },
 	{ Id = "Garage", Glyph = "⛟", Label = "Garage", Token = "Accent.Sunset" },
 	{ Id = "Bank", Glyph = "$", Label = "Bank", Token = "Money.Clean" },
 	{ Id = "Crew", Glyph = "✦", Label = "Crew", Token = "Accent.Violet" },
@@ -881,11 +882,17 @@ function Builder.BuildPhone(): ScreenGui
 			}),
 		},
 	})
-	local home = make("Frame", {
+	local home = make("ScrollingFrame", {
 		Name = "Home",
 		Parent = device,
 		Position = UDim2.fromOffset(0, 32),
 		Size = UDim2.new(1, 0, 1, -32),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 3,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
 	})
 	local grid = Instance.new("UIGridLayout")
 	grid.CellSize = UDim2.fromOffset(84, 88)

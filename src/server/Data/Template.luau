@@ -45,6 +45,7 @@ local Template: Data.PlayerData = {
 	GarageSlots = 4,
 	PrivateServer = {},
 	Stats = {},
+	Preps = {},
 	Ledger = {},
 	Settings = {},
 }

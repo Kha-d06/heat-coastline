@@ -758,3 +758,30 @@ event PrivateServerSet {
 	Call: SingleSync,
 	Data: SettingEntry
 }
+
+-- ── Heist prep (Phase 23) ────────────────────────────────────────
+struct PrepRequest {
+	Finale: string(..24),
+	Prep: string(..24),
+	Cancel: boolean,
+}
+struct PrepStatus {
+	Finale: string(..24),
+	Prep: string(..24),
+	Objective: string(..96),
+	Waypoint: vector?,
+	Active: boolean,
+	Completed: string(..48)[..24],
+}
+event PrepAction {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: PrepRequest
+}
+event PrepUpdate {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: PrepStatus
+}

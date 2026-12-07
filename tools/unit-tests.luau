@@ -122,6 +122,7 @@ local Events = load(Shared .. ".Config.Events")
 local Cosmetics = load(Shared .. ".Config.Cosmetics")
 local PrivateServer = load(Shared .. ".Config.PrivateServer")
 local Tutorial = load(Shared .. ".Config.Tutorial")
+local Prep = load(Shared .. ".Config.Prep")
 local Minigame = load(Shared .. ".World.Minigame")
 local RoadGraph = load(Shared .. ".World.RoadGraph")
 local Template = load("ServerScriptService.Server.Data.Template")
@@ -281,6 +282,17 @@ end)
 test("tutorial tracks have steps", function()
 	for track, steps in Tutorial.Tracks do
 		expect(#steps > 0, track .. " empty")
+	end
+end)
+
+print("Expansion")
+test("prep boards reference real heists and preps", function()
+	for finale, board in Prep.Boards do
+		expect(Heists.Definitions[finale], "finale " .. finale)
+		for _, prepId in board do
+			local prep = Prep.Preps[prepId]
+			expect(prep and prep.Id == prepId, "prep " .. prepId)
+		end
 	end
 end)
 
