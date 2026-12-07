@@ -830,3 +830,65 @@ event ActivityHud {
 	Call: SingleSync,
 	Data: ActivityStatus
 }
+
+-- ── Housing (Phase 28) ───────────────────────────────────────────
+enum HomeOp = { Buy, Enter, Exit, SetHome, ToggleOpen, ListDoors, Visit }
+enum FurnitureOp = { Place, Remove }
+
+struct HomeRequest {
+	Op: HomeOp,
+	Apartment: string(..32),
+	Target: f64,
+}
+
+struct FurnitureRequest {
+	Op: FurnitureOp,
+	Item: string(..32),
+	X: f32,
+	Z: f32,
+	Yaw: f32,
+	Index: u8,
+}
+
+struct FurnitureEntry {
+	Item: string(..32),
+	X: f32,
+	Z: f32,
+	Yaw: f32,
+}
+
+struct DoorEntry {
+	UserId: f64,
+	Name: string(..32),
+	Apartment: string(..32),
+}
+
+struct HomeStatus {
+	Inside: string(..32),
+	Owner: f64,
+	Open: boolean,
+	Origin: vector?,
+	Furniture: FurnitureEntry[..64],
+	Doors: DoorEntry[..32],
+}
+
+event HomeAction {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: HomeRequest
+}
+
+event FurnitureAction {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: FurnitureRequest
+}
+
+event HomeUpdate {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: HomeStatus
+}

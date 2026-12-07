@@ -65,7 +65,10 @@ export type PlayerData = {
 	PrivateServer: { [string]: number }, -- owner settings for their private servers
 	Stats: { [string]: number },
 	Preps: { [string]: { [string]: boolean } }, -- finale heist id -> completed prep ids
-	ActivityBests: { [string]: number }, -- "Drift:<zone>" score, "Drag:<id>"/"Trail:<id>" seconds
+	ActivityBests: { [string]: number },
+	-- apartment id -> placed furniture (X/Z relative to room centre, Yaw in degrees)
+	Furniture: { [string]: { { Item: string, X: number, Z: number, Yaw: number } } },
+	HomeOpen: boolean, -- anyone may visit while true (crew can always visit) -- "Drift:<zone>" score, "Drag:<id>"/"Trail:<id>" seconds
 	Ledger: { LedgerEntry },
 	Settings: { [string]: number },
 }

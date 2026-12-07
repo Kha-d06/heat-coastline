@@ -279,7 +279,7 @@ local function modShop(context: string): Spec?
 	}
 end
 
-local function dealer(_context: string): Spec?
+local function dealer(context: string): Spec?
 	local state = StateController.Get()
 	if not state then
 		return nil
@@ -293,6 +293,10 @@ local function dealer(_context: string): Spec?
 		end
 	end
 	table.sort(list, function(a: Vehicles.VehicleDefinition, b: Vehicles.VehicleDefinition): boolean
+		-- A showroom pedestal opens the dealer with its car first.
+		if (a.Id == context) ~= (b.Id == context) then
+			return a.Id == context
+		end
 		return a.Price < b.Price
 	end)
 	local items: { Item } = {}

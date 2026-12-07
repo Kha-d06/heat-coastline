@@ -116,6 +116,7 @@ local Shared = "ReplicatedStorage.Shared"
 local Economy = load(Shared .. ".Config.Economy")
 local Heists = load(Shared .. ".Config.Heists")
 local Customization = load(Shared .. ".Config.Customization")
+local Housing = load(Shared .. ".Config.Housing")
 local Vehicles = load(Shared .. ".Config.Vehicles")
 local Progression = load(Shared .. ".Config.Progression")
 local Pursuit = load(Shared .. ".Config.Pursuit")
@@ -305,6 +306,17 @@ test("customization defaults exist and ids are unique per slot", function()
 			expect(not seen[option.Id], "duplicate " .. slot .. "." .. option.Id)
 			seen[option.Id] = true
 			expect(option.Price >= 0, "price " .. option.Id)
+		end
+	end
+end)
+
+test("every furniture piece fits in every apartment", function()
+	for apartmentId, apartment in Housing.Apartments do
+		expect(apartment.Slots > 0 and apartment.Price > 0, "apartment " .. apartmentId)
+		for itemId, item in Housing.Furniture do
+			local reach = math.max(item.Size.X, item.Size.Z) / 2
+			expect(reach < apartment.Size.X / 2 and reach < apartment.Size.Z / 2, itemId .. " in " .. apartmentId)
+			expect(item.Size.Y < apartment.Size.Y, itemId .. " height in " .. apartmentId)
 		end
 	end
 end)

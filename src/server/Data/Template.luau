@@ -47,6 +47,8 @@ local Template: Data.PlayerData = {
 	Stats = {},
 	Preps = {},
 	ActivityBests = {},
+	Furniture = {},
+	HomeOpen = false,
 	Ledger = {},
 	Settings = {},
 }

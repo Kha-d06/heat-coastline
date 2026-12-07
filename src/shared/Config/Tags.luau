@@ -28,6 +28,11 @@ local Tags = table.freeze({
 	DragFinish = "DragFinish",
 	TrailCheckpoint = "TrailCheckpoint",
 	DerbyArena = "DerbyArena",
+
+	-- Housing & showroom (Phase 28)
+	ApartmentEntrance = "ApartmentEntrance",
+	ShowroomPedestal = "ShowroomPedestal",
+	ShowroomCar = "ShowroomCar",
 	RaceStart = "RaceStart",
 	RaceCheckpoint = "RaceCheckpoint",
 

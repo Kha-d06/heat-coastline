@@ -31,6 +31,7 @@ local StarterGui = game:GetService("StarterGui")
 local Teams = game:GetService("Teams")
 
 local Builder = require(ReplicatedStorage.Shared.UI.Builder)
+local Housing = require(ReplicatedStorage.Shared.Config.Housing)
 local LightingConfig = require(ReplicatedStorage.Shared.Config.Lighting)
 local Tags = require(ReplicatedStorage.Shared.Config.Tags)
 
@@ -948,6 +949,12 @@ local function buildShops(parent: Instance, center: Vector3, prefix: string, wit
 		block(lot, "Showroom", Vector3.new(70, 18, 40), CFrame.new(center + Vector3.new(0, 9, -250 + 20)), Palette.Glass, Enum.Material.Glass).Transparency = 0.3
 		sign(lot, "SOLARA MOTORS", CFrame.new(center + Vector3.new(0, 22, -250 + 41)), 36, Palette.NeonCyan)
 		servicePoint(lot, "Dealership", Tags.Dealership, center + Vector3.new(0, 0, -250 + 50), Palette.NeonCyan, { DisplayName = "Solara Motors" })
+		-- Phase 28: featured-car pedestals in front of the showroom.
+		for slot, dx in { -40, 0, 40 } do
+			local pedestal = block(lot, `Pedestal{slot}`, Vector3.new(16, 1, 16), CFrame.new(center + Vector3.new(dx, 0.5, -250 + 70)), Palette.Steel, Enum.Material.Marble)
+			tag(pedestal, Tags.ShowroomPedestal, { Slot = slot })
+			neon(lot, "PedestalRing", Vector3.new(16.4, 0.3, 16.4), CFrame.new(center + Vector3.new(dx, 1.05, -250 + 70)), Palette.NeonCyan)
+		end
 	end
 end
 
@@ -1186,6 +1193,15 @@ local function buildPointsOfInterest(world: Instance)
 	dropPoint(bay, "DropBayviewHarbor", Vector3.new(3518, 0.6, -300), "DropBayviewHarbor", "Bayview", "Harbor Drop")
 	dropPoint(bay, "DropDocksHelipad", Vector3.new(3428, 2, 380), "DropDocksHelipad", "Bayview", "Docks Helipad Drop")
 	dropPoint(poi, "DropCasinoRoof", Vector3.new(-320, 40, 445), "DropCasinoRoof", "PortSolara", "Casino Roof Drop")
+
+	-- Phase 28: apartment entrances at the tower bases (positions live in Config/Housing).
+	for id, apartment in Housing.Apartments do
+		local door = block(poi, `{id}Entrance`, Vector3.new(6, 0.4, 6), CFrame.new(apartment.Entrance + Vector3.new(0, 0.2, 0)), apartment.Theme, Enum.Material.Neon)
+		door.CanCollide = false
+		door.Transparency = 0.3
+		tag(door, Tags.ApartmentEntrance, { ApartmentId = id, DisplayName = apartment.DisplayName })
+		sign(poi, string.upper(apartment.DisplayName), CFrame.new(apartment.Entrance + Vector3.new(-2, 12, 0)) * CFrame.Angles(0, math.pi / 2, 0), 26, apartment.Theme)
+	end
 
 	-- Debug probe for streaming tests (Phase 0).
 	marker(world, "StreamProbe", Vector3.new(2, 2, 2), CFrame.new(1600, 40, -200), Tags.StreamProbe)
