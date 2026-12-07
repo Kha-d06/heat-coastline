@@ -157,7 +157,9 @@ local function applyNametag(player: Player)
 	end
 	local tag = player:GetAttribute("CrewTag")
 	local title = player:GetAttribute("TitleText")
-	local name = if type(tag) == "string" and tag ~= "" then `[{tag}] {player.DisplayName}` else player.DisplayName
+	local rankTitle = player:GetAttribute("PoliceTitle")
+	local base = if type(rankTitle) == "string" then `{rankTitle} {player.DisplayName}` else player.DisplayName
+	local name = if type(tag) == "string" and tag ~= "" then `[{tag}] {base}` else base
 	humanoid.DisplayName = if type(title) == "string" and title ~= "" then `{name} · {title}` else name
 end
 
@@ -567,6 +569,9 @@ function CrewService:Start()
 			applyNametag(player)
 		end))
 		cleaner:Add(player:GetAttributeChangedSignal("TitleText"):Connect(function()
+			applyNametag(player)
+		end))
+		cleaner:Add(player:GetAttributeChangedSignal("PoliceTitle"):Connect(function()
 			applyNametag(player)
 		end))
 		task.spawn(function()

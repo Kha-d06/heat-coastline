@@ -54,6 +54,9 @@ local Tags = table.freeze({
 	-- Getaways (Phase 19)
 	HideSpot = "HideSpot",
 	CarWash = "CarWash",
+
+	-- Police career (Phase 24, runtime only)
+	Evidence = "Evidence",
 })
 
 return Tags

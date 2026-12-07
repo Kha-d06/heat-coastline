@@ -360,6 +360,18 @@ local function breakProfile(player: Player, kind: "Vehicle" | "Outfit")
 end
 WantedService.BreakProfile = breakProfile
 
+-- Marks the suspect as just seen at `position` (detective leads, informants).
+function WantedService.Reveal(player: Player, position: Vector3)
+	local rec = records[player]
+	if not rec or rec.Heat <= 0 then
+		return
+	end
+	rec.LastSeenAt = os.clock()
+	rec.LastKnown = position
+	player:SetAttribute("LastKnown", position)
+	publish(player, rec)
+end
+
 -- The vehicle model police have on file for this suspect (nil when none).
 function WantedService.GetVehicleProfile(player: Player): Model?
 	local rec = records[player]

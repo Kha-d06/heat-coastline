@@ -48,12 +48,40 @@ local function policeApp(_context: string): Spec?
 		}
 	end
 	local rank = policeRank()
+	local function unlockRank(id: string): number
+		for _, unlock in Pursuit.Unlocks do
+			if unlock.Id == id then
+				return unlock.Rank
+			end
+		end
+		return math.huge
+	end
 	local items: { Item } = {
+		{
+			Id = "Backup",
+			Label = "Call backup (V)",
+			Caption = "Every officer gets your position",
+			Disabled = rank < unlockRank("Backup"),
+			OnPick = function()
+				Net.PoliceAction.Fire("Backup")
+				PhoneController.Toggle(false)
+			end,
+		},
+		{
+			Id = "Unmarked",
+			Label = "Unmarked interceptor",
+			Caption = "Dropped on the nearest road",
+			Disabled = rank < unlockRank("Unmarked"),
+			OnPick = function()
+				Net.PoliceAction.Fire("Unmarked")
+				PhoneController.Toggle(false)
+			end,
+		},
 		{
 			Id = "Roadblock",
 			Label = "Call radio roadblock",
 			Caption = "Barriers + spikes ahead of the nearest suspect (T)",
-			Disabled = rank < Pursuit.Unlocks[1].Rank,
+			Disabled = rank < unlockRank("RadioRoadblock"),
 			OnPick = function()
 				PursuitController.CallRoadblock()
 				PhoneController.Toggle(false)
@@ -70,7 +98,12 @@ local function policeApp(_context: string): Spec?
 			Disabled = not unlocked,
 		})
 	end
-	return { Title = "Police", Subtitle = `Police rank {rank}`, Items = items }
+	local title = player:GetAttribute("PoliceTitle")
+	return {
+		Title = "Police",
+		Subtitle = `{if type(title) == "string" then title else "Recruit"} · rank {rank} · collect yellow evidence markers`,
+		Items = items,
+	}
 end
 
 function PursuitController:Start()
@@ -81,6 +114,12 @@ function PursuitController:Start()
 		end
 		return Enum.ContextActionResult.Pass
 	end, false, Enum.KeyCode.T)
+	ContextActionService:BindAction("HC_Backup", function(_, state)
+		if state == Enum.UserInputState.Begin and player:GetAttribute("Team") == "Police" then
+			Net.PoliceAction.Fire("Backup")
+		end
+		return Enum.ContextActionResult.Pass
+	end, false, Enum.KeyCode.V)
 end
 
 return PursuitController

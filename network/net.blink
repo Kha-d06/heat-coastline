@@ -785,3 +785,12 @@ event PrepUpdate {
 	Call: SingleSync,
 	Data: PrepStatus
 }
+
+-- ── Police career (Phase 24) ─────────────────────────────────────
+enum PoliceOp = { Backup, Unmarked }
+event PoliceAction {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: PoliceOp
+}
