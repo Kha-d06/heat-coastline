@@ -15,6 +15,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Customization = require(ReplicatedStorage.Shared.Config.Customization)
 local Cosmetics = require(ReplicatedStorage.Shared.Config.Cosmetics)
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 
@@ -250,6 +251,107 @@ function VehicleFactory.Recolor(model: Model, colorName: string)
 		end
 	end
 	model:SetAttribute("Color", colorName)
+end
+
+-- Visual customization (Config/Customization). Rebuilds the "Custom" folder of kit and
+-- livery parts, retints rims and underglow, and publishes horn attributes for clients.
+function VehicleFactory.ApplyCustom(model: Model, custom: { [string]: string })
+	local chassis = model:FindFirstChild("Chassis")
+	if not (chassis and chassis:IsA("BasePart")) then
+		return
+	end
+	local old = model:FindFirstChild("Custom")
+	if old then
+		old:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "Custom"
+	folder.Parent = model
+	local isCar = model:FindFirstChild("WheelFL") ~= nil
+	local size = chassis.Size
+	local base = chassis.CFrame
+	local paint = chassis.Color
+	local dark = Color3.fromRGB(20, 20, 24)
+
+	local function add(name: string, partSize: Vector3, offset: CFrame, color: Color3, material: Enum.Material?)
+		local p = part(name, partSize, base * offset, color, material or Enum.Material.SmoothPlastic, folder)
+		weld(p, chassis)
+	end
+
+	local kit = if isCar then custom.BodyKit else "Stock"
+	local top = size.Y / 2
+	local front = -size.Z / 2
+	local rear = size.Z / 2
+	if kit == "Street" then
+		add("Lip", Vector3.new(size.X * 0.9, 0.2, 0.6), CFrame.new(0, -top + 0.1, front - 0.2), dark)
+		add("Ducktail", Vector3.new(size.X * 0.8, 0.25, 0.7), CFrame.new(0, top + 0.12, rear - 0.4), paint)
+	elseif kit == "Track" then
+		add("Splitter", Vector3.new(size.X * 1.02, 0.15, 1), CFrame.new(0, -top + 0.05, front - 0.3), dark)
+		add("WingBlade", Vector3.new(size.X * 0.95, 0.15, 1.1), CFrame.new(0, top + 1.1, rear - 0.6), dark)
+		for side = -1, 1, 2 do
+			add("WingStand", Vector3.new(0.15, 1, 0.4), CFrame.new(side * size.X * 0.3, top + 0.55, rear - 0.6), dark)
+			add("Skirt", Vector3.new(0.2, 0.3, size.Z * 0.6), CFrame.new(side * (size.X / 2 + 0.05), -top + 0.15, 0), dark)
+		end
+	elseif kit == "Rally" then
+		add("RoofRack", Vector3.new(size.X * 0.7, 0.2, size.Z * 0.3), CFrame.new(0, top + 0.9 + size.Y * 0.6, 0), dark, Enum.Material.Metal)
+		for side = -1, 1, 2 do
+			add("Mudflap", Vector3.new(0.9, 0.9, 0.08), CFrame.new(side * (size.X / 2 - 0.6), -top - 0.2, rear - 0.05), dark)
+		end
+	end
+
+	local livery = Customization.Find("Livery", custom.Livery or "")
+	if livery and livery.Color then
+		local tint = livery.Color :: Color3
+		local id = livery.Id
+		if id == "Stripe" then
+			add("LiveryStripe", Vector3.new(size.X * 0.18, 0.04, size.Z * 0.98), CFrame.new(0, top + 0.02, 0), tint, livery.Material)
+		elseif id == "TwinStripe" then
+			for side = -1, 1, 2 do
+				add("LiveryStripe", Vector3.new(size.X * 0.1, 0.04, size.Z * 0.98), CFrame.new(side * size.X * 0.12, top + 0.02, 0), tint, livery.Material)
+			end
+		elseif id == "SideSlash" then
+			for side = -1, 1, 2 do
+				add("LiverySlash", Vector3.new(0.04, size.Y * 0.2, size.Z * 0.7), CFrame.new(side * (size.X / 2 + 0.02), 0, 0) * CFrame.Angles(math.rad(8), 0, 0), tint, livery.Material)
+			end
+		elseif id == "RaceNumber" then
+			for side = -1, 1, 2 do
+				local disc = part("LiveryRoundel", Vector3.new(0.05, size.Y * 0.6, size.Y * 0.6), base * CFrame.new(side * (size.X / 2 + 0.03), 0, 0), tint, Enum.Material.SmoothPlastic, folder)
+				disc.Shape = Enum.PartType.Cylinder
+				weld(disc, chassis)
+			end
+		end
+	end
+
+	local rims = Customization.Find("Rims", custom.Rims or "")
+	for _, wheelName in { "WheelFL", "WheelFR", "WheelRL", "WheelRR" } do
+		local wheel = model:FindFirstChild(wheelName)
+		if wheel and wheel:IsA("BasePart") then
+			local cap = wheel:FindFirstChild("Rim")
+			if cap then
+				cap:Destroy()
+			end
+			if rims and rims.Color then
+				local disc = part("Rim", Vector3.new(1.15, wheel.Size.Y * 0.6, wheel.Size.Z * 0.6), wheel.CFrame, rims.Color :: Color3, rims.Material or Enum.Material.Metal, wheel)
+				disc.Shape = Enum.PartType.Cylinder
+				weld(disc, wheel)
+			end
+		end
+	end
+
+	local glowOption = custom.Underglow or "Paint"
+	local underglow = model:FindFirstChild("Underglow")
+	if underglow and underglow:IsA("BasePart") then
+		local option = Customization.Find("Underglow", glowOption)
+		underglow.Transparency = if glowOption == "Off" then 1 else 0.4
+		if option and option.Color then
+			underglow.Color = option.Color :: Color3
+		end
+	end
+
+	local horn = Customization.Find("Horn", custom.Horn or "") or Customization.Find("Horn", "Classic")
+	model:SetAttribute("HornPitch", if horn then horn.Pitch else 1)
+	model:SetAttribute("HornDouble", if horn and horn.Double then true else nil)
+	model:SetAttribute("Underglow", glowOption)
 end
 
 -- Cosmetic wrap: chassis material + accent tint. "" restores the paint finish.

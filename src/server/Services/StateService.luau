@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Customization = require(ReplicatedStorage.Shared.Config.Customization)
 local Economy = require(ReplicatedStorage.Shared.Config.Economy)
 local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local DataService = require(script.Parent.DataService)
@@ -68,6 +69,7 @@ local function build(player: Player): Net.PrivateState?
 
 	local vehicles: { Net.VehicleEntry } = {}
 	for uid, record in data.Vehicles do
+		local custom: { [string]: string } = record.Custom or {}
 		table.insert(vehicles, {
 			Uid = uid,
 			Model = record.Model,
@@ -77,6 +79,13 @@ local function build(player: Player): Net.PrivateState?
 			Health = math.clamp(math.floor(record.Health), 0, 100),
 			Fuel = math.clamp(math.floor(record.Fuel), 0, 100),
 			Mods = record.Mods,
+			Custom = {
+				BodyKit = custom.BodyKit or Customization.Defaults.BodyKit,
+				Rims = custom.Rims or Customization.Defaults.Rims,
+				Underglow = custom.Underglow or Customization.Defaults.Underglow,
+				Livery = custom.Livery or Customization.Defaults.Livery,
+				Horn = custom.Horn or Customization.Defaults.Horn,
+			},
 		})
 	end
 	table.sort(vehicles, function(a: Net.VehicleEntry, b: Net.VehicleEntry): boolean

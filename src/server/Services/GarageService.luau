@@ -126,6 +126,7 @@ function GarageService.Summon(player: Player, uid: string): boolean
 		Kind = "Personal",
 		Color = record.Color,
 		Wrap = record.Wrap,
+		Custom = record.Custom,
 		Plate = record.Plate,
 		Owner = player,
 		RecordUid = uid,

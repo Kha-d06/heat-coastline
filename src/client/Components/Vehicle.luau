@@ -193,7 +193,17 @@ return Component.Define({
 					siren:Stop()
 				end
 			elseif name == "HornAt" and horn then
+				local pitch = model:GetAttribute("HornPitch")
+				horn.PlaybackSpeed = if typeof(pitch) == "number" then pitch else 1
 				horn:Play()
+				local hornSound: Sound = horn
+				if model:GetAttribute("HornDouble") == true then
+					task.delay(0.18, function()
+						if hornSound.Parent then
+							hornSound:Play()
+						end
+					end)
+				end
 			elseif name == "NitroActive" then
 				local on = model:GetAttribute("NitroActive") == true
 				flame.Rate = if on then 120 else 0

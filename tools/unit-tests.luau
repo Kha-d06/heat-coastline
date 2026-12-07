@@ -115,6 +115,7 @@ end
 local Shared = "ReplicatedStorage.Shared"
 local Economy = load(Shared .. ".Config.Economy")
 local Heists = load(Shared .. ".Config.Heists")
+local Customization = load(Shared .. ".Config.Customization")
 local Vehicles = load(Shared .. ".Config.Vehicles")
 local Progression = load(Shared .. ".Config.Progression")
 local Pursuit = load(Shared .. ".Config.Pursuit")
@@ -292,6 +293,18 @@ test("prep boards reference real heists and preps", function()
 		for _, prepId in board do
 			local prep = Prep.Preps[prepId]
 			expect(prep and prep.Id == prepId, "prep " .. prepId)
+		end
+	end
+end)
+
+test("customization defaults exist and ids are unique per slot", function()
+	for _, slot in Customization.Slots do
+		expect(Customization.Find(slot, Customization.Defaults[slot]), "default for " .. slot)
+		local seen = {}
+		for _, option in Customization.Options[slot] do
+			expect(not seen[option.Id], "duplicate " .. slot .. "." .. option.Id)
+			seen[option.Id] = true
+			expect(option.Price >= 0, "price " .. option.Id)
 		end
 	end
 end)

@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 
+local Customization = require(ReplicatedStorage.Shared.Config.Customization)
 local Cosmetics = require(ReplicatedStorage.Shared.Config.Cosmetics)
 local Game = require(ReplicatedStorage.Shared.Config.Game)
 local Heists = require(ReplicatedStorage.Shared.Config.Heists)
@@ -242,6 +243,26 @@ local function modShop(context: string): Spec?
 	end
 	if entry.Wrap ~= "" then
 		table.insert(items, { Id = "Wrap_None", Label = "Remove wrap", Detail = "Free", OnPick = buy("Wrap", "") })
+	end
+
+	local driverRank = tonumber(Players.LocalPlayer:GetAttribute("DriverRank")) or 0
+	local installed = entry.Custom :: any
+	for _, slot in Customization.Slots do
+		if not (Customization.CarOnly[slot] and definition and definition.Kind ~= "Car") then
+			for _, option in Customization.Options[slot] do
+				local current = installed[slot] == option.Id
+				local rank = option.Rank or 0
+				local locked = rank > driverRank
+				table.insert(items, {
+					Id = `{slot}_{option.Id}`,
+					Label = `{Customization.SlotNames[slot]}: {option.DisplayName}`,
+					Caption = if current then "Installed" elseif locked then `Needs Driver rank {rank}` else nil,
+					Detail = if option.Price > 0 then Format.Money(option.Price) else "Free",
+					Disabled = current or locked or state.Cash < option.Price,
+					OnPick = buy(slot :: any, option.Id),
+				})
+			end
+		end
 	end
 
 	return {

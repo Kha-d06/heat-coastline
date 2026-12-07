@@ -15,6 +15,8 @@ export type VehicleRecord = {
 	Wrap: string,
 	Plate: string,
 	Mods: ModLevels,
+	-- Visual customization slot -> option id (Config/Customization). nil = all defaults.
+	Custom: { [string]: string }?,
 	Health: number, -- 0..100
 	Fuel: number, -- 0..100
 }

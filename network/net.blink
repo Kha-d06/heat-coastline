@@ -46,6 +46,14 @@ struct ModLevels {
 	Armor: u8,
 }
 
+struct VehicleCustom {
+	BodyKit: string(..16),
+	Rims: string(..16),
+	Underglow: string(..16),
+	Livery: string(..16),
+	Horn: string(..16),
+}
+
 struct VehicleEntry {
 	Uid: string(..16),
 	Model: string(..32),
@@ -55,6 +63,7 @@ struct VehicleEntry {
 	Health: u8,
 	Fuel: u8,
 	Mods: ModLevels,
+	Custom: VehicleCustom,
 }
 
 struct CountEntry {
@@ -127,7 +136,7 @@ event RoadGraphSync {
 
 -- ── Vehicles & world services (Phase 2) ──────────────────────────
 enum VehicleSignalKind = { Horn, Headlights, Siren, NitroStart, NitroStop }
-enum ModCategory = { Engine, Brakes, Handling, Nitro, Armor, Respray, Plate, Repair, Refuel, Wrap }
+enum ModCategory = { Engine, Brakes, Handling, Nitro, Armor, Respray, Plate, Repair, Refuel, Wrap, BodyKit, Rims, Underglow, Livery, Horn }
 enum MenuKind = { ModShop, Dealer, BlackMarket, Armory, Fence, Wardrobe, Property, JobBoard, RaceBoard, Heist, Generic }
 
 struct ModRequest {

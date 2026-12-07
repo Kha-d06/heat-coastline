@@ -12,6 +12,7 @@ local TextService = game:GetService("TextService")
 
 local Tags = require(ReplicatedStorage.Shared.Config.Tags)
 local Cosmetics = require(ReplicatedStorage.Shared.Config.Cosmetics)
+local Customization = require(ReplicatedStorage.Shared.Config.Customization)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 local Signal = require(ReplicatedStorage.Shared.Core.Signal)
@@ -19,6 +20,7 @@ local RateLimiter = require(ReplicatedStorage.Shared.Util.RateLimiter)
 local VehicleFactory = require(script.Parent.Parent.Vehicles.VehicleFactory)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
+local RankService = require(script.Parent.RankService)
 local VehicleService = require(script.Parent.VehicleService)
 local Net = require(script.Parent.Parent.Net)
 
@@ -30,7 +32,7 @@ local plateChanged: Signal.Signal<Player, VehicleService.VehicleState> = Signal.
 
 local ModShopService = {}
 ModShopService.Name = "ModShopService"
-ModShopService.Dependencies = { "VehicleService", "DataService", "EconomyService" }
+ModShopService.Dependencies = { "VehicleService", "DataService", "EconomyService", "RankService" }
 ModShopService.Resprayed = resprayed
 ModShopService.PlateChanged = plateChanged
 
@@ -147,6 +149,9 @@ local function purchase(player: Player, request: Net.ModRequest)
 			record.Color = color
 		end)
 		VehicleFactory.Recolor(state.Model, color)
+		if record.Custom then
+			VehicleFactory.ApplyCustom(state.Model, record.Custom)
+		end
 		notify(player, "Success", `Resprayed {color}`)
 		resprayed:Fire(player, state)
 		return
@@ -160,7 +165,42 @@ local function purchase(player: Player, request: Net.ModRequest)
 			record.Wrap = wrapId
 		end)
 		VehicleFactory.ApplyWrap(state.Model, wrapId)
+		if record.Custom then
+			VehicleFactory.ApplyCustom(state.Model, record.Custom)
+		end
 		notify(player, "Success", if wrapId == "" then "Wrap removed" else `Applied {Cosmetics.Wraps[wrapId].DisplayName}`)
+		return
+	elseif Customization.SlotNames[category :: any] then
+		local slot = category :: string
+		local option = Customization.Find(slot, request.Value)
+		if not option then
+			return
+		end
+		if Customization.CarOnly[slot] and state.Definition.Kind ~= "Car" then
+			notify(player, "Warning", `{Customization.SlotNames[slot :: any]} only fits cars`)
+			return
+		end
+		local custom = record.Custom or {}
+		if (custom[slot] or (Customization.Defaults :: any)[slot]) == option.Id then
+			notify(player, "Info", "Already installed")
+			return
+		end
+		local rank = option.Rank or 0
+		if rank > 0 and RankService.GetRank(player, "Driver") < rank then
+			notify(player, "Warning", `Needs Driver rank {rank}`)
+			return
+		end
+		if option.Price > 0 and not EconomyService.Spend(player, "Cash", option.Price, `Custom:{slot}`) then
+			notify(player, "Warning", "Not enough cash")
+			return
+		end
+		DataService.Update(player, function()
+			local next = table.clone(custom)
+			next[slot] = option.Id
+			record.Custom = next
+		end)
+		VehicleFactory.ApplyCustom(state.Model, record.Custom :: { [string]: string })
+		notify(player, "Success", `{Customization.SlotNames[slot :: any]}: {option.DisplayName}`)
 		return
 	elseif category == "Plate" then
 		local plate = filterPlate(player, request.Value)
