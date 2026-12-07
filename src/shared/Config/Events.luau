@@ -61,6 +61,13 @@ local Definitions: { [string]: EventDefinition } = {
 		ClockHour = 22,
 		RewardWrap = "NeonPulse",
 	},
+	ArmoredTrain = {
+		Id = "ArmoredTrain",
+		DisplayName = "Armored Train",
+		Description = "A bullion shipment rides the Coastline Freight — 2.5x train loot, +50% heist rep",
+		Multipliers = { HeistLoot_FreightTrain = 2.5, HeistRep = 1.5 },
+		RewardWrap = "StormChrome",
+	},
 }
 
 return table.freeze({

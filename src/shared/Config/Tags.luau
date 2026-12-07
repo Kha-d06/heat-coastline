@@ -22,6 +22,12 @@ local Tags = table.freeze({
 
 	-- Cruising & racing
 	MeetupZone = "MeetupZone",
+	-- Driving activities (Phase 27)
+	DriftZone = "DriftZone",
+	DragStart = "DragStart",
+	DragFinish = "DragFinish",
+	TrailCheckpoint = "TrailCheckpoint",
+	DerbyArena = "DerbyArena",
 	RaceStart = "RaceStart",
 	RaceCheckpoint = "RaceCheckpoint",
 

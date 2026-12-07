@@ -449,7 +449,11 @@ local function jobBoard(context: string): Spec?
 	end
 	local list: { JobTypes.JobDefinition } = {}
 	for _, definition in Jobs do
-		if region == "" or definition.OriginRegion == region then
+		-- "Drop…" depots (marinas, helipads) only host jobs that list them.
+		local depotOk = if #definition.OriginDepots > 0
+			then table.find(definition.OriginDepots, depotId) ~= nil
+			else string.sub(depotId, 1, 4) ~= "Drop"
+		if (region == "" or definition.OriginRegion == region) and depotOk then
 			table.insert(list, definition)
 		end
 	end

@@ -741,6 +741,160 @@ local function buildCargoShip(parent: Instance, center: Vector3)
 	segment(parent, "Gangway", Vector3.new(center.X - 75, 2.2, center.Z - 40), Vector3.new(center.X - 30, 15, center.Z - 40), 8, 1, Palette.Steel, Enum.Material.Metal)
 end
 
+-- ── Phase 27 heists ─────────────────────────────────────────────────
+
+local function buildArtGallery(parent: Instance, center: Vector3)
+	local gallery = model(parent, "VantaArtGallery")
+	room(gallery, "Hall", center, Vector3.new(110, 24, 80), "West", 14, Palette.WallLight, true)
+	sign(gallery, "VANTA GALLERY", CFrame.new(center + Vector3.new(-56, 28, 0)) * CFrame.Angles(0, -math.pi / 2, 0), 36, Palette.NeonPink)
+	local panel = block(gallery, "SensorPanel", Vector3.new(3, 4, 0.6), CFrame.new(center + Vector3.new(-40, 5, -39)), rgb(20, 30, 40), Enum.Material.Metal)
+	tag(panel, Tags.HackPanel)
+	for index, x in { -10, 10 } do
+		laser(gallery, `Laser{index}`, Vector3.new(0.3, 12, 60), CFrame.new(center + Vector3.new(x, 6, 0)) * CFrame.Angles(0, 0, math.rad(if index == 1 then 18 else -18)))
+	end
+	local frames = { Palette.NeonPink, Palette.NeonCyan, Palette.NeonAmber, Palette.Gold, Palette.NeonPink, Palette.NeonCyan }
+	for index = 1, 6 do
+		local z = if index <= 3 then -38 else 38
+		local x = 15 + ((index - 1) % 3) * 12
+		local canvas = block(gallery, `Canvas{index}`, Vector3.new(8, 6, 0.6), CFrame.new(center + Vector3.new(x, 8, z)), frames[index], Enum.Material.Fabric)
+		tag(canvas, Tags.DisplayCase, { Value = 2600, HoldSeconds = 2.5 })
+		block(gallery, "Frame", Vector3.new(9, 7, 0.4), CFrame.new(center + Vector3.new(x, 8, z + (if z < 0 then -0.4 else 0.4))), Palette.Gold, Enum.Material.Wood)
+	end
+	block(gallery, "Plinth", Vector3.new(4, 4, 4), CFrame.new(center + Vector3.new(30, 2, 0)), Palette.WallLight, Enum.Material.Marble)
+	neon(gallery, "Sculpture", Vector3.new(2, 5, 2), CFrame.new(center + Vector3.new(30, 6.5, 0)), Palette.NeonCyan)
+	camera(gallery, center + Vector3.new(-50, 20, -36), center)
+	camera(gallery, center + Vector3.new(50, 20, 36), center)
+	witness(gallery, "Curator", center + Vector3.new(-30, 0, 20))
+	setHeistModel(gallery, "ArtGallery", "Vanta Art Gallery")
+end
+
+local function buildYacht(parent: Instance, center: Vector3)
+	-- `center` = waterline centre. Hull runs along X.
+	local yacht = model(parent, "MeridianSuperyacht")
+	block(yacht, "Hull", Vector3.new(160, 14, 40), CFrame.new(center + Vector3.new(0, 1, 0)), rgb(235, 238, 244), Enum.Material.SmoothPlastic)
+	block(yacht, "Bow", Vector3.new(30, 14, 28), CFrame.new(center + Vector3.new(90, 1, 0)) * CFrame.Angles(0, math.rad(45), 0), rgb(235, 238, 244), Enum.Material.SmoothPlastic)
+	block(yacht, "Deck", Vector3.new(158, 1, 38), CFrame.new(center + Vector3.new(0, 8.5, 0)), rgb(150, 110, 70), Enum.Material.WoodPlanks)
+	room(yacht, "Salon", center + Vector3.new(-10, 9, 0), Vector3.new(70, 14, 30), "West", 10, rgb(235, 238, 244), true)
+	block(yacht, "Bridge", Vector3.new(36, 10, 24), CFrame.new(center + Vector3.new(10, 28, 0)), rgb(30, 36, 48), Enum.Material.Glass)
+	neon(yacht, "Waterline", Vector3.new(161, 0.6, 40.6), CFrame.new(center + Vector3.new(0, 2.5, 0)), Palette.NeonCyan)
+	local console = block(yacht, "BridgeConsole", Vector3.new(4, 3, 1.5), CFrame.new(center + Vector3.new(20, 11, -10)), rgb(20, 30, 40), Enum.Material.Metal)
+	tag(console, Tags.HackPanel)
+	local safe = block(yacht, "OwnersSafe", Vector3.new(2, 8, 6), CFrame.new(center + Vector3.new(-40, 13, 0)), Palette.Steel, Enum.Material.DiamondPlate)
+	tag(safe, Tags.VaultDoor)
+	for index, z in { -6, 6 } do
+		local stash = block(yacht, `SafeStash{index}`, Vector3.new(3, 2, 3), CFrame.new(center + Vector3.new(-43, 10, z)), Palette.Gold, Enum.Material.Metal)
+		tag(stash, Tags.LootPile, { Value = 11000, HoldSeconds = 4 })
+	end
+	local pad = block(yacht, "AftHelipad", Vector3.new(30, 1, 30), CFrame.new(center + Vector3.new(-62, 9.5, 0)), rgb(40, 40, 46), Enum.Material.Concrete)
+	tag(pad, Tags.Helipad, { DisplayName = "Meridian Helipad" })
+	camera(yacht, center + Vector3.new(30, 26, 18), center)
+	witness(yacht, "Deckhand", center + Vector3.new(40, 9, 10))
+	setHeistModel(yacht, "Yacht", "The Meridian Superyacht")
+end
+
+local function buildFreightTrain(parent: Instance, from: Vector3, to: Vector3)
+	-- Rails from `from` to `to` (along X); the train parks in the middle.
+	segment(parent, "RailBed", from, to, 14, 1, rgb(90, 80, 70), Enum.Material.Slate)
+	for _, offset in { -3, 3 } do
+		segment(parent, "Rail", from + Vector3.new(0, 0.5, offset), to + Vector3.new(0, 0.5, offset), 0.6, 0.5, Palette.Steel, Enum.Material.Metal)
+	end
+	local train = model(parent, "CoastlineFreight")
+	local mid = (from + to) / 2
+	local colors = { rgb(200, 60, 40), Palette.Steel, Palette.Container[1], Palette.Container[2], Palette.Steel }
+	for index = 1, 5 do
+		local x = (index - 3) * 34
+		local car = block(train, if index == 1 then "Locomotive" else `Car{index}`, Vector3.new(30, 14, 10), CFrame.new(mid + Vector3.new(x, 8, 0)), colors[index], if index == 1 then Enum.Material.Metal else Enum.Material.CorrodedMetal)
+		if index == 3 then
+			car.Name = "StrongboxCar"
+			neon(train, "StrongboxStripe", Vector3.new(30.4, 1, 10.4), CFrame.new(mid + Vector3.new(x, 12, 0)), Palette.NeonAmber)
+			local door = block(train, "StrongboxDoor", Vector3.new(8, 10, 0.6), CFrame.new(mid + Vector3.new(x, 7, 5.4)), Palette.Steel, Enum.Material.DiamondPlate)
+			tag(door, Tags.VaultDoor)
+			for crate = 1, 3 do
+				local box = block(train, `BullionCrate{crate}`, Vector3.new(3, 2, 3), CFrame.new(mid + Vector3.new(x - 8 + crate * 4, 2, 9)), Palette.Gold, Enum.Material.Metal)
+				tag(box, Tags.LootPile, { Value = 7500, HoldSeconds = 4 })
+			end
+		end
+	end
+	camera(train, mid + Vector3.new(-80, 14, 12), mid)
+	witness(train, "Engineer", mid + Vector3.new(-68, 1, 8))
+	setHeistModel(train, "FreightTrain", "Coastline Freight Train")
+end
+
+-- ── Phase 27 activities ─────────────────────────────────────────────
+
+local function buildDriftPad(parent: Instance, name: string, center: Vector3, size: Vector2, displayName: string)
+	local pad = model(parent, name)
+	block(pad, "Asphalt", Vector3.new(size.X, 0.4, size.Y), CFrame.new(center + Vector3.new(0, 0.2, 0)), Palette.Asphalt, Enum.Material.Asphalt)
+	for index = 0, 7 do
+		local angle = index * math.pi / 4
+		neon(pad, "Cone", Vector3.new(1.4, 2.5, 1.4), CFrame.new(center + Vector3.new(math.cos(angle) * 30, 1.6, math.sin(angle) * 30)), Palette.NeonAmber)
+	end
+	marker(pad, "DriftVolume", Vector3.new(size.X, 20, size.Y), CFrame.new(center + Vector3.new(0, 10, 0)), Tags.DriftZone, { DisplayName = displayName })
+	sign(pad, string.upper(displayName), CFrame.new(center + Vector3.new(0, 14, -size.Y / 2 - 2)), 40, Palette.NeonPink)
+end
+
+local function buildDragStrip(parent: Instance, from: Vector3, to: Vector3, id: string, displayName: string)
+	local strip = model(parent, id)
+	segment(strip, "Strip", from + Vector3.new(0, 0.4, 0), to + Vector3.new(0, 0.4, 0), 30, 0.4, Palette.Asphalt, Enum.Material.Asphalt)
+	local dir = (to - from).Unit
+	local look = CFrame.lookAt(from, to)
+	marker(strip, "StartBox", Vector3.new(28, 12, 14), look * CFrame.new(0, 6, -10), Tags.DragStart, { DragId = id, DisplayName = displayName })
+	marker(strip, "FinishBox", Vector3.new(30, 14, 10), CFrame.lookAt(to, to + dir) * CFrame.new(0, 7, 0), Tags.DragFinish, { DragId = id, DisplayName = displayName })
+	neon(strip, "StartLine", Vector3.new(28, 0.2, 1), look * CFrame.new(0, 0.7, -3), Palette.NeonCyan)
+	neon(strip, "FinishLine", Vector3.new(30, 0.2, 1), CFrame.lookAt(to, to + dir) * CFrame.new(0, 0.7, 0), Palette.NeonPink)
+	local tree = block(strip, "ChristmasTree", Vector3.new(1, 10, 1), look * CFrame.new(-17, 5, -6), Palette.Steel, Enum.Material.Metal)
+	for index, color in { rgb(255, 200, 40), rgb(255, 200, 40), rgb(60, 255, 80) } do
+		neon(strip, "Lamp", Vector3.new(1.4, 1, 1.4), tree.CFrame * CFrame.new(0, 5.6 - index * 1.6, 0), color)
+	end
+	sign(strip, string.upper(displayName), look * CFrame.new(0, 16, -18) * CFrame.Angles(0, math.pi, 0), 40, Palette.NeonCyan)
+end
+
+local function buildTrail(parent: Instance, id: string, points: { Vector3 })
+	local trail = folder(parent, id)
+	for index, position in points do
+		local gate = marker(trail, `Checkpoint{index}`, Vector3.new(20, 14, 20), CFrame.new(position + Vector3.new(0, 7, 0)), Tags.TrailCheckpoint, { Trail = id, Index = index })
+		gate.Transparency = 1
+		for _, side in { -1, 1 } do
+			neon(trail, "Flag", Vector3.new(0.8, 10, 0.8), CFrame.new(position + Vector3.new(side * 12, 5, 0)), if index == 1 then Palette.NeonCyan else Palette.NeonAmber)
+		end
+		if index > 1 then
+			local previous = points[index - 1]
+			segment(trail, "Track", previous + Vector3.new(0, 0.2, 0), position + Vector3.new(0, 0.2, 0), 14, 0.4, Palette.Mud, Enum.Material.Ground)
+		end
+	end
+end
+
+local function buildDerbyArena(parent: Instance, center: Vector3, size: number)
+	local arena = model(parent, "DerbyArena")
+	block(arena, "Floor", Vector3.new(size, 0.4, size), CFrame.new(center + Vector3.new(0, 0.2, 0)), Palette.Mud, Enum.Material.Ground)
+	local half = size / 2
+	for _, wall in {
+		{ Vector3.new(0, 3, -half), Vector3.new(size, 6, 2) },
+		{ Vector3.new(-half, 3, 0), Vector3.new(2, 6, size) },
+		{ Vector3.new(half, 3, 0), Vector3.new(2, 6, size) },
+		{ Vector3.new(-half * 0.6, 3, half), Vector3.new(size * 0.4, 6, 2) },
+		{ Vector3.new(half * 0.6, 3, half), Vector3.new(size * 0.4, 6, 2) },
+	} do
+		block(arena, "Barrier", wall[2], CFrame.new(center + wall[1]), rgb(60, 60, 66), Enum.Material.Concrete)
+	end
+	for index = 1, 4 do
+		local corner = Vector3.new(if index <= 2 then -half + 4 else half - 4, 6, if index % 2 == 0 then -half + 4 else half - 4)
+		local lamp = neon(arena, "FloodLight", Vector3.new(2, 2, 2), CFrame.new(center + corner + Vector3.new(0, 12, 0)), Palette.NeonAmber)
+		light(lamp, Palette.NeonAmber, 80, 2)
+		block(arena, "Pole", Vector3.new(1, 18, 1), CFrame.new(center + corner + Vector3.new(0, 3, 0)), Palette.Steel, Enum.Material.Metal)
+	end
+	marker(arena, "ArenaVolume", Vector3.new(size - 4, 20, size - 4), CFrame.new(center + Vector3.new(0, 10, 0)), Tags.DerbyArena, { DisplayName = "Bayview Derby Bowl" })
+	sign(arena, "DERBY BOWL — DRIVE IN TO JOIN", CFrame.new(center + Vector3.new(0, 12, half + 2)) * CFrame.Angles(0, math.pi, 0), 50, Palette.NeonPink)
+end
+
+local function dropPoint(parent: Instance, name: string, position: Vector3, depotId: string, region: string, displayName: string)
+	servicePoint(parent, name, Tags.JobDepot, position, Palette.NeonAmber, {
+		DepotId = depotId,
+		Region = region,
+		DisplayName = displayName,
+	})
+end
+
 local function buildPoliceStation(parent: Instance, name: string, center: Vector3, big: boolean)
 	local station = model(parent, name)
 	local size = if big then Vector3.new(120, 24, 90) else Vector3.new(70, 18, 60)
@@ -1004,6 +1158,34 @@ local function buildPointsOfInterest(world: Instance)
 	tag(marker(shack, "MarshSafehouse", Vector3.new(6, 6, 6), CFrame.new(900, 4, 840)), Tags.Safehouse, { DisplayName = "Marsh Hideout" })
 	hideSpot(outskirts, "MarshReeds", Vector3.new(870, 1, 810), true)
 	spawnLocation(shack, "MarshSpawn", Vector3.new(940, 1, 800), BrickColor.new("Hot pink"))
+
+	-- Phase 27: new heists, activities and smuggling drop points.
+	local activities = folder(world, "Activities")
+	buildArtGallery(poi, Vector3.new(620, 2, -420))
+	buildYacht(poi, Vector3.new(300, 0, 1050))
+	buildFreightTrain(outskirts, Vector3.new(1800, 2, -350), Vector3.new(2450, 2, -350))
+	buildDriftPad(activities, "RidgeDriftPad", Vector3.new(1250, 2, -500), Vector2.new(220, 160), "Ridge Drift Pad")
+	buildDriftPad(activities, "EastsideDriftYard", Vector3.new(2350, 2, -150), Vector2.new(160, 120), "Eastside Drift Yard")
+	buildDragStrip(activities, Vector3.new(1820, 2, -650), Vector3.new(2220, 2, -650), "CoastStrip", "Coast Quarter-Mile")
+	buildTrail(activities, "SaltmarshLoop", {
+		Vector3.new(1150, 1, 520),
+		Vector3.new(1350, 1, 600),
+		Vector3.new(1300, 1, 740),
+		Vector3.new(1100, 1, 700),
+		Vector3.new(960, 1, 600),
+		Vector3.new(1120, 1, 470),
+	})
+	buildTrail(activities, "RidgebackRun", {
+		Vector3.new(800, 2, -700),
+		Vector3.new(1000, 2, -850),
+		Vector3.new(1300, 2, -800),
+		Vector3.new(1420, 2, -650),
+	})
+	buildDerbyArena(activities, Vector3.new(3175, 2, 390), 130)
+	dropPoint(poi, "DropSolaraMarina", Vector3.new(-262, 0.6, 925), "DropSolaraMarina", "PortSolara", "Solara Marina Drop")
+	dropPoint(bay, "DropBayviewHarbor", Vector3.new(3518, 0.6, -300), "DropBayviewHarbor", "Bayview", "Harbor Drop")
+	dropPoint(bay, "DropDocksHelipad", Vector3.new(3428, 2, 380), "DropDocksHelipad", "Bayview", "Docks Helipad Drop")
+	dropPoint(poi, "DropCasinoRoof", Vector3.new(-320, 40, 445), "DropCasinoRoof", "PortSolara", "Casino Roof Drop")
 
 	-- Debug probe for streaming tests (Phase 0).
 	marker(world, "StreamProbe", Vector3.new(2, 2, 2), CFrame.new(1600, 40, -200), Tags.StreamProbe)

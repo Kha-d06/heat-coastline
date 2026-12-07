@@ -46,6 +46,7 @@ local Template: Data.PlayerData = {
 	PrivateServer = {},
 	Stats = {},
 	Preps = {},
+	ActivityBests = {},
 	Ledger = {},
 	Settings = {},
 }

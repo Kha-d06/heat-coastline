@@ -65,6 +65,7 @@ export type PlayerData = {
 	PrivateServer: { [string]: number }, -- owner settings for their private servers
 	Stats: { [string]: number },
 	Preps: { [string]: { [string]: boolean } }, -- finale heist id -> completed prep ids
+	ActivityBests: { [string]: number }, -- "Drift:<zone>" score, "Drag:<id>"/"Trail:<id>" seconds
 	Ledger: { LedgerEntry },
 	Settings: { [string]: number },
 }

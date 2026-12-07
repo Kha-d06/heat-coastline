@@ -18,6 +18,7 @@ local RunService = game:GetService("RunService")
 
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local LiveEvent = require(ReplicatedStorage.Shared.World.LiveEvent)
+local Game = require(ReplicatedStorage.Shared.Config.Game)
 local Tags = require(ReplicatedStorage.Shared.Config.Tags)
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 local JobTypes = require(ReplicatedStorage.Shared.Types.Jobs)
@@ -128,7 +129,10 @@ local function pickDestination(definition: JobTypes.JobDefinition, origin: BaseP
 	for _, depot in depots() do
 		if depot ~= origin then
 			local id = depot:GetAttribute("DepotId")
-			local listed = #definition.DestinationDepots == 0 or table.find(definition.DestinationDepots, id :: string) ~= nil
+			-- "Drop…" depots (marinas, helipads) are only used by jobs that list them.
+			local listed = if #definition.DestinationDepots == 0
+				then string.sub(tostring(id), 1, 4) ~= "Drop"
+				else table.find(definition.DestinationDepots, id :: string) ~= nil
 			if listed and depotRegion(depot) == definition.DestinationRegion then
 				table.insert(options, depot)
 			end
@@ -140,7 +144,9 @@ end
 local function vehicleFor(definition: JobTypes.JobDefinition): Vehicles.VehicleDefinition?
 	for _, class in definition.VehicleClasses do
 		for _, candidate in Vehicles.Definitions do
-			if candidate.Class == class and candidate.TeamOnly == nil and candidate.Id ~= "ArmoredTruck" then
+			local flagged = (candidate.Kind == "Boat" and not Game.Features.Boats)
+				or (candidate.Kind == "Helicopter" and not Game.Features.Aircraft)
+			if candidate.Class == class and candidate.TeamOnly == nil and candidate.Id ~= "ArmoredTruck" and not flagged then
 				return candidate
 			end
 		end
@@ -309,7 +315,11 @@ function JobService.Accept(player: Player, jobId: string, depotId: string): bool
 	if (root.Position - origin.Position).Magnitude > DEPOT_RANGE + 10 then
 		return false
 	end
-	if depotRegion(origin) ~= definition.OriginRegion then
+	if
+		depotRegion(origin) ~= definition.OriginRegion
+		or (#definition.OriginDepots > 0 and table.find(definition.OriginDepots, depotId) == nil)
+		or (#definition.OriginDepots == 0 and string.sub(depotId, 1, 4) == "Drop")
+	then
 		notify(player, "Warning", "That job doesn't start here")
 		return false
 	end
@@ -357,7 +367,9 @@ function JobService.Accept(player: Player, jobId: string, depotId: string): bool
 
 	if not definition.AllowPersonalVehicle then
 		local vehicleDefinition = vehicleFor(definition)
-		local spawnAt = GarageService.FindRoadSpawn(origin.Position, 250)
+		local spawnAt = if vehicleDefinition and (vehicleDefinition.Kind == "Boat" or vehicleDefinition.Kind == "Helicopter")
+			then GarageService.FindPad(vehicleDefinition.Kind, origin.Position)
+			else GarageService.FindRoadSpawn(origin.Position, 250)
 		if not vehicleDefinition or not spawnAt then
 			notify(player, "Warning", "No job vehicle available here")
 			return false

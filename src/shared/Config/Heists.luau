@@ -169,6 +169,56 @@ local Definitions: { [string]: HeistDefinition } = {
 			{ Kind = "Escape", Objective = "Get clear of the van" },
 		},
 	},
+	-- Phase 27 heists.
+	ArtGallery = {
+		Id = "ArtGallery",
+		DisplayName = "Vanta Art Gallery",
+		Crime = "HeistAlarm",
+		HeatBonus = -10,
+		MinPolice = 0,
+		CooldownSeconds = 1500,
+		TimeLimit = 480,
+		EscapeRadius = 380,
+		Rep = 320,
+		Stages = {
+			{ Kind = "Hack", Objective = "Loop the gallery's motion sensors (lasers drop)", Minigame = "Timing", Difficulty = 2 },
+			{ Kind = "Smash", Objective = "Lift the marked canvases", Required = 4, Loud = true },
+			{ Kind = "Escape", Objective = "Get the art out of Palm Heights" },
+		},
+	},
+	Yacht = {
+		Id = "Yacht",
+		DisplayName = "The Meridian Superyacht",
+		Crime = "HeistAlarm",
+		HeatBonus = 10,
+		MinPolice = 0,
+		CooldownSeconds = 2100,
+		TimeLimit = 600,
+		EscapeRadius = 520,
+		Rep = 520,
+		Stages = {
+			{ Kind = "Hack", Objective = "Board and hack the bridge console", Minigame = "Hack", Difficulty = 3 },
+			{ Kind = "Drill", Objective = "Drill the owner's safe — hold the deck", Seconds = 45, Loud = true },
+			{ Kind = "Grab", Objective = "Bag the safe contents", Required = 2 },
+			{ Kind = "Escape", Objective = "Escape by boat or helicopter" },
+		},
+	},
+	FreightTrain = {
+		Id = "FreightTrain",
+		DisplayName = "Coastline Freight Train",
+		Crime = "HeistAlarm",
+		HeatBonus = 20,
+		MinPolice = 0,
+		CooldownSeconds = 1800,
+		TimeLimit = 540,
+		EscapeRadius = 450,
+		Rep = 450,
+		Stages = {
+			{ Kind = "Drill", Objective = "Cut into the strongbox car — defend the drill", Seconds = 40, Loud = true },
+			{ Kind = "Grab", Objective = "Unload the bullion crates", Required = 3 },
+			{ Kind = "Escape", Objective = "Lose the rail police" },
+		},
+	},
 }
 
 export type RoleId = "Hacker" | "Driver" | "Muscle" | "Lookout"

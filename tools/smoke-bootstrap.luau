@@ -116,11 +116,38 @@ table.sort(sorted)
 print(table.concat(sorted, " "))
 -- Contract checks
 local heists = {}
+local depotIds = {}
+local dragStarts, dragFinishes = {}, {}
 for _, d in world:GetDescendants() do
 	if d:HasTag("RobberyTarget") then table.insert(heists, d:GetAttribute("HeistId")) end
 	if d:HasTag("RoadNode") then assert(type(d:GetAttribute("NodeId")) == "number") end
-	if d:HasTag("JobDepot") then assert(d:GetAttribute("DepotId")) end
+	if d:HasTag("JobDepot") then
+		assert(d:GetAttribute("DepotId"))
+		depotIds[d:GetAttribute("DepotId")] = true
+	end
 	if d:HasTag("RaceCheckpoint") then assert(d:GetAttribute("RaceId") and d:GetAttribute("Index")) end
+	if d:HasTag("TrailCheckpoint") then assert(d:GetAttribute("Trail") and d:GetAttribute("Index")) end
+	if d:HasTag("DragStart") then dragStarts[d:GetAttribute("DragId")] = true end
+	if d:HasTag("DragFinish") then dragFinishes[d:GetAttribute("DragId")] = true end
+end
+for id in dragStarts do
+	assert(dragFinishes[id], "drag strip without finish: " .. tostring(id))
+end
+-- Every depot a job names must exist in the world.
+local Jobs = requireInst(game:GetService("ReplicatedStorage").Shared.Config.Jobs)
+for jobId, job in Jobs do
+	for _, list in { job.OriginDepots, job.DestinationDepots } do
+		for _, depotId in list do
+			assert(depotIds[depotId], `job {jobId} names missing depot {depotId}`)
+		end
+	end
+end
+-- Every heist definition (except dynamic convoy/van sites) has a site.
+local Heists = requireInst(game:GetService("ReplicatedStorage").Shared.Config.Heists)
+for heistId in Heists.Definitions do
+	if heistId ~= "ArmoredConvoy" and heistId ~= "CourierVan" then
+		assert(table.find(heists, heistId), "no site for heist " .. heistId)
+	end
 end
 table.sort(heists)
 print("heists", table.concat(heists, ","))

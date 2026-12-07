@@ -815,3 +815,18 @@ event NewsFlash {
 	Call: SingleSync,
 	Data: NewsItem
 }
+
+-- ── Driving activities (Phase 27) ───────────────────────────────
+struct ActivityStatus {
+	Title: string(..32),
+	Body: string(..96),
+	Active: boolean,
+	Waypoint: vector?,
+}
+
+event ActivityHud {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: ActivityStatus
+}

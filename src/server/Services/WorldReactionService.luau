@@ -15,6 +15,7 @@ local Reactions = require(ReplicatedStorage.Shared.Config.Reactions)
 local Regions = require(ReplicatedStorage.Shared.Config.World.Regions)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local Crime = require(ReplicatedStorage.Shared.Types.Crime)
+local ActivityService = require(script.Parent.ActivityService)
 local CrewService = require(script.Parent.CrewService)
 local CrimeService = require(script.Parent.CrimeService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -45,6 +46,7 @@ end
 local WorldReactionService = {}
 WorldReactionService.Name = "WorldReactionService"
 WorldReactionService.Dependencies = {
+	"ActivityService",
 	"CrewService",
 	"CrimeService",
 	"EconomyService",
@@ -199,6 +201,11 @@ function WorldReactionService:Start()
 		local race = Racing.Races[raceId]
 		if place == 1 and race then
 			WorldReactionService.Headline(`{racer.DisplayName} wins the {race.DisplayName} in {string.format("%.1f", time)}s`)
+		end
+	end)
+	ActivityService.Finished:Connect(function(_player: Player, kind: string, headline: string)
+		if kind ~= "Drag" then
+			WorldReactionService.Headline(headline)
 		end
 	end)
 	PlayerSessionService.ClientReady:Connect(function(session)
