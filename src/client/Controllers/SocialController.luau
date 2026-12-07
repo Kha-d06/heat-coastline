@@ -8,6 +8,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Admin = require(ReplicatedStorage.Shared.Config.Admin)
 local Social = require(ReplicatedStorage.Shared.Config.Social)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local MenuController = require(script.Parent.MenuController)
@@ -67,6 +68,37 @@ local function bountyPickPage(): Spec
 		return a.Label < b.Label
 	end)
 	return { Title = "Place a bounty", Subtitle = `${Social.Bounty.Min}–${Social.Bounty.Max} clean cash`, Items = items }
+end
+
+local function reportPage(userId: number?): Spec
+	local items: { Item } = {}
+	if userId then
+		for _, reason in Admin.Reasons do
+			table.insert(items, {
+				Id = reason,
+				Label = reason,
+				OnPick = function()
+					Net.ReportPlayer.Fire({ Target = userId, Reason = reason })
+					PhoneController.Navigate("Social", "")
+				end,
+			})
+		end
+		return { Title = "Report · reason", Subtitle = "Moderators see your report", Items = items }
+	end
+	for _, other in Players:GetPlayers() do
+		if other ~= player then
+			table.insert(items, {
+				Id = tostring(other.UserId),
+				Label = other.DisplayName,
+				Caption = `@{other.Name}`,
+				Detail = "›",
+				OnPick = function()
+					PhoneController.Navigate("Social", `Report|{other.UserId}`)
+				end,
+			})
+		end
+	end
+	return { Title = "Report a player", Subtitle = "Pick who you're reporting", Items = items }
 end
 
 local function mentorPage(current: Net.SocialStatus): Spec
@@ -148,6 +180,13 @@ local function app(context: string): Spec?
 	elseif context == "Mentor" then
 		return mentorPage(current)
 	end
+	if context == "Report" then
+		return reportPage(nil)
+	end
+	local reported = string.match(context, "^Report|(%d+)$")
+	if reported then
+		return reportPage(tonumber(reported))
+	end
 	local target = string.match(context, "^Target|(%d+)$")
 	if target then
 		return bountyTargetPage(tonumber(target) or 0)
@@ -174,6 +213,15 @@ local function app(context: string): Spec?
 			end,
 		},
 	}
+	table.insert(items, {
+		Id = "Report",
+		Label = "Report a player",
+		Caption = "Cheating, harassment, griefing…",
+		Detail = "›",
+		OnPick = function()
+			PhoneController.Navigate("Social", "Report")
+		end,
+	})
 	for _, bounty in current.Bounties do
 		table.insert(items, {
 			Id = `Bounty{bounty.UserId}`,

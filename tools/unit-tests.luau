@@ -372,6 +372,59 @@ test("service dependencies exist and form no cycle", function()
 	end
 end)
 
+test("locale table is well formed", function()
+	local text = fs.readFile(ROOT .. "/src/locale/Game.csv")
+	local lines = string.split(text, "\n")
+	local header = string.split(lines[1], ",")
+	expect(header[1] == "Key" and header[2] == "Source", "header")
+	local keys = {}
+	local rows = 0
+	for index = 2, #lines do
+		local line = lines[index]
+		if line ~= "" then
+			rows += 1
+			-- Every row has a value for every column (no embedded commas in this table).
+			local cells = string.split(line, ",")
+			expect(#cells == #header, `row {index} has {#cells} cells`)
+			expect(not keys[cells[1]], "duplicate key " .. cells[1])
+			keys[cells[1]] = true
+			for column = 5, #header do
+				expect(cells[column] ~= "", `row {index} missing {header[column]}`)
+			end
+		end
+	end
+	expect(rows >= 40, "expected the core UI strings")
+end)
+
+test("phone apps have unique ids and a translation", function()
+	local text = fs.readFile(ROOT .. "/src/locale/Game.csv")
+	local builder = fs.readFile(ROOT .. "/src/shared/UI/Builder.luau")
+	local seen = {}
+	for id, label in string.gmatch(builder, '{ Id = "(%w+)", Glyph = "[^"]*", Label = "([^"]+)"') do
+		expect(not seen[id], "duplicate phone app " .. id)
+		seen[id] = true
+		expect(string.find(text, "," .. label .. ",", 1, true) ~= nil, "no translation for app label " .. label)
+	end
+	expect(seen.Home and seen.Pass and seen.Social and seen.News, "new apps listed")
+end)
+
+test("activities, social and crew configs are sane", function()
+	local Activities = load(Shared .. ".Config.Activities")
+	local Social = load(Shared .. ".Config.Social")
+	local Crews = load(Shared .. ".Config.Crews")
+	expect(Activities.Drift.MinAngle < Activities.Drift.MaxAngle, "drift angles")
+	for id, trail in Activities.Trails do
+		expect(trail.Id == id and trail.TimeLimit > 0 and trail.Prize > 0, "trail " .. id)
+	end
+	expect(Activities.Derby.MinPlayers >= 2, "derby needs two")
+	expect(Social.Bounty.Min > 0 and Social.Bounty.Min < Social.Bounty.Max, "bounty range")
+	expect(Social.Mentor.RookieMaxRep < Social.Mentor.GraduateRep, "rookies graduate above the rookie cap")
+	for index = 2, #Crews.Levels do
+		expect(Crews.Levels[index] > Crews.Levels[index - 1], "crew levels ascend")
+	end
+	expect(Crews.LevelFor(0) == 1 and Crews.LevelFor(Crews.Levels[3]) == 3, "level lookup")
+end)
+
 print(string.format("\n%d passed, %d failed", passed, failed))
 if failed > 0 then
 	process.exit(1)

@@ -1,0 +1,47 @@
+Key,Source,Context,Example,es,pt,fr
+App.Map,Map/GPS,,,Mapa/GPS,Mapa/GPS,Carte/GPS
+App.Jobs,Jobs,,,Trabajos,Trabalhos,Missions
+App.Heists,Heists,,,Golpes,Assaltos,Braquages
+App.Plans,Plans,,,Planes,Planos,Plans
+App.Garage,Garage,,,Garaje,Garagem,Garage
+App.Bank,Bank,,,Banco,Banco,Banque
+App.Crew,Crew,,,Banda,Gangue,Gang
+App.Radio,Radio,,,Radio,Rádio,Radio
+App.Races,Races,,,Carreras,Corridas,Courses
+App.Police,Police,,,Policía,Polícia,Police
+App.Business,Business,,,Negocios,Negócios,Business
+App.Profile,Profile,,,Perfil,Perfil,Profil
+App.News,News,,,Noticias,Notícias,Infos
+App.Home,Home,,,Casa,Casa,Maison
+App.Pass,Pass,,,Pase,Passe,Pass
+App.Social,Social,,,Social,Social,Social
+App.Camera,Camera,,,Cámara,Câmera,Appareil photo
+App.Store,Store,,,Tienda,Loja,Boutique
+App.Settings,Settings,,,Ajustes,Configurações,Paramètres
+Team.Choose,Choose your side,,,Elige tu bando,Escolha seu lado,Choisis ton camp
+Team.Criminal,Criminal,,,Criminal,Criminoso,Criminel
+Team.Civilian,Civilian,,,Civil,Civil,Civil
+Hud.Mph,MPH,,,MPH,MPH,MPH
+Hud.Unarmed,Unarmed,,,Desarmado,Desarmado,Désarmé
+Race.Results,Results,,,Resultados,Resultados,Résultats
+Menu.EnterCode,Enter code,,,Introduce el código,Digite o código,Saisis le code
+Menu.Back,Back,,,Atrás,Voltar,Retour
+Menu.Leave,Leave,,,Salir,Sair,Quitter
+Menu.Claim,CLAIM,,,RECLAMAR,RESGATAR,RÉCUPÉRER
+Menu.Free,Free,,,Gratis,Grátis,Gratuit
+Menu.Installed,Installed,,,Instalado,Instalado,Installé
+Menu.ReadyToClaim,Ready to claim,,,Listo para reclamar,Pronto para resgatar,Prêt à récupérer
+Menu.Claimed,Claimed,,,Reclamado,Resgatado,Récupéré
+Home.PlaceFurniture,Place furniture,,,Colocar muebles,Colocar móveis,Placer des meubles
+Home.LeaveApartment,Leave apartment,,,Salir del apartamento,Sair do apartamento,Quitter l'appartement
+Home.GoInside,Go inside,,,Entrar,Entrar,Entrer
+Social.PlaceBounty,Place a bounty,,,Poner una recompensa,Colocar uma recompensa,Mettre une prime
+Social.Mentoring,Mentoring,,,Mentoría,Mentoria,Mentorat
+Social.Report,Report a player,,,Denunciar a un jugador,Denunciar um jogador,Signaler un joueur
+News.Breaking,BREAKING,,,ÚLTIMA HORA,URGENTE,FLASH INFO
+News.Title,Coastline News,,,Noticias de la Costa,Notícias do Litoral,Infos de la Côte
+News.DistrictHeat,District crime heat,,,Tensión criminal por distrito,Tensão criminal por distrito,Tension criminelle par quartier
+Pass.Title,Coastline Pass,,,Pase Costero,Passe do Litoral,Pass Côtier
+Activity.Derby,DEMOLITION DERBY,,,DERBI DE DEMOLICIÓN,DERBY DE DEMOLIÇÃO,DERBY DE DÉMOLITION
+Activity.Drag,DRAG,,,ARRANCONES,ARRANCADA,DRAG
+Moderation.Title,Moderation,,,Moderación,Moderação,Modération

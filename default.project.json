@@ -29,6 +29,9 @@
 			"StudioBootstrap": {
 				"$path": "src/studio/StudioBootstrap.luau"
 			}
+		},
+		"LocalizationService": {
+			"$path": "src/locale"
 		}
 	}
 }

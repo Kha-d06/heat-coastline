@@ -7,7 +7,6 @@
 ]]
 
 local ContextActionService = game:GetService("ContextActionService")
-local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -15,6 +14,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Audio = require(ReplicatedStorage.Shared.Config.Audio)
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
+local Pool = require(ReplicatedStorage.Shared.Util.Pool)
 local AudioController = require(script.Parent.AudioController)
 local CameraController = require(script.Parent.CameraController)
 local HudController = require(script.Parent.HudController)
@@ -48,24 +48,37 @@ local function gunshotFor(weaponId: string?): string
 	return if specific and specific ~= "" then specific else Audio.Gunshot
 end
 
-local function tracer(origin: Vector3, target: Vector3, color: Color3)
-	local distance = (target - origin).Magnitude
-	if distance < 0.5 then
-		return
-	end
+-- Tracers are pooled: automatic fire would otherwise create/destroy dozens of parts a second.
+local tracerPool = Pool.new(function(): Part
 	local beam = Instance.new("Part")
+	beam.Name = "HC_Tracer"
 	beam.Anchored = true
 	beam.CanCollide = false
 	beam.CanQuery = false
 	beam.CanTouch = false
 	beam.CastShadow = false
 	beam.Material = Enum.Material.Neon
-	beam.Color = color
 	beam.Transparency = 0.25
+	return beam
+end, function(beam: Part)
+	beam.Parent = nil
+end, function(beam: Part)
+	beam:Destroy()
+end, 48)
+
+local function tracer(origin: Vector3, target: Vector3, color: Color3)
+	local distance = (target - origin).Magnitude
+	if distance < 0.5 then
+		return
+	end
+	local beam = tracerPool:Get()
+	beam.Color = color
 	beam.Size = Vector3.new(0.08, 0.08, distance)
 	beam.CFrame = CFrame.lookAt(origin:Lerp(target, 0.5), target)
 	beam.Parent = workspace.CurrentCamera
-	Debris:AddItem(beam, 0.06)
+	task.delay(0.06, function()
+		tracerPool:Release(beam)
+	end)
 end
 
 local function restrained(): boolean

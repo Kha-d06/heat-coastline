@@ -304,3 +304,48 @@ Sites:
 - [ ] Granting >$150k at once or >$400k in 10 min logs a money anomaly.
 - [ ] On a phone-sized viewport the Phone and menus fit on screen.
 - [ ] `lune run tools/unit-tests.luau .` passes locally and in CI.
+
+## 20. Heist prep & police career (Phases 23–24)
+
+- [ ] Phone → Plans: start the Bank's Scout prep, finish it, and the next Bank heist gets +90 s.
+- [ ] Keycard prep grants a Keycard tool; Getaway Car prep delivered in a sports car shrinks the escape radius.
+- [ ] A rank 3 officer can call backup (V); others get a dispatch. Rank 4 officers can spawn an unmarked car (2 min cooldown).
+- [ ] After a reported crime, an evidence marker appears; police collect it (cash, rep, case reopened) and criminals can wipe it.
+
+## 21. World reactions & customization (Phases 25–26)
+
+- [ ] Repeated crimes in Downtown raise its heat (phone → News → District heat), then a "Crime wave" headline appears.
+- [ ] Police in a district with 15+ heat get patrol pay every minute; a crew that owns turf gets protection money every 10 min unless the district is in a crackdown (70+).
+- [ ] Mod shop: install the Track kit, Neon rims, pink underglow, Side Slash livery and the air horn; they persist after re-summoning the car.
+
+## 22. New heists & activities (Phase 27)
+
+- [ ] Art gallery, yacht and freight train heists run start to finish; `ForceLiveEvent = "ArmoredTrain"` multiplies train loot ×2.5.
+- [ ] Drift on the Ridge Drift Pad: a combo banks cash when you straighten out; a new best makes the news.
+- [ ] Coast Quarter-Mile: stopping in the start box triggers a countdown; moving early is a false start.
+- [ ] Saltmarsh Loop / Ridgeback Run: checkpoints show on GPS; finishing in time pays out.
+- [ ] Derby Bowl: two drivers enter, the lobby counts down, the last car running wins the pot.
+- [ ] Harbor Run (boat) and Sky Drop (helicopter) smuggling jobs start at the marina/helipad drop boards.
+
+## 23. Housing (Phase 28)
+
+- [ ] Buy the Canal Street Studio at its entrance, go inside, place furniture (rotate with R), leave and come back: the layout persists.
+- [ ] Open your door (phone → Home); a friend sees "Visit" at the entrance. Crew can always visit. The owner leaving sends visitors home.
+- [ ] Wanted players can't go inside. Respawning puts you back on the street.
+- [ ] Solara Motors pedestals show spinning cars that rotate every 10 min; their prompt opens the dealer focused on that car.
+
+## 24. Pass, crews & social (Phase 29)
+
+- [ ] Earning rep raises Coastline Pass XP; tiers can be claimed on the phone; premium rows say they need the pass.
+- [ ] Crew XP grows from members' rep; at crew level 2 the Bayview Crew HQ vault accepts deposits; only officers can withdraw.
+- [ ] Put a bounty on a player; another player's takedown or arrest collects it; it refunds after 15 min if unclaimed.
+- [ ] Two players trading two takedowns each become rivals (headline); a revenge takedown pays a bonus.
+- [ ] A rank 6 veteran offers to mentor a rookie, the rookie accepts, the mentor earns cash as the rookie gains rep.
+
+## 25. Moderation, performance & localization (Phase 30)
+
+- [ ] In Studio, F8 opens the moderation panel: goto/bring/freeze/clear wanted, announce, force an event, test cash grant.
+- [ ] Report a player from phone → Social; admins get a notification and the report shows in the panel.
+- [ ] A temporary ban kicks the player, and rejoining before it ends is refused (needs DataStore access).
+- [ ] Vehicles far from the camera lose their lights and kit details, and those come back as you approach.
+- [ ] Set the Roblox language to Español: phone app names and team-select text are translated.

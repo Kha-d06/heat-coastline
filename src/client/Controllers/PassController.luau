@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Cosmetics = require(ReplicatedStorage.Shared.Config.Cosmetics)
 local Pass = require(ReplicatedStorage.Shared.Config.Pass)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
+local Locale = require(ReplicatedStorage.Shared.Util.Locale)
 local MenuController = require(script.Parent.MenuController)
 local PhoneController = require(script.Parent.PhoneController)
 local Net = require(script.Parent.Parent.Net)
@@ -69,7 +70,7 @@ local function app(_context: string): Spec?
 	end
 	local remaining = math.max(0, current.EndsAt - os.time())
 	return {
-		Title = `Coastline Pass · Season {current.Season}`,
+		Title = `{Locale.T("Pass.Title", "Coastline Pass")} · Season {current.Season}`,
 		Subtitle = `Tier {current.Tier}/{Pass.TierCount} · {math.floor(current.Xp)} XP · ends in {Format.Duration(remaining)}{if current.Premium
 			then " · PREMIUM"
 			else ""}`,

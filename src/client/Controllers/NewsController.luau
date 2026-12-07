@@ -11,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 
 local Reactions = require(ReplicatedStorage.Shared.Config.Reactions)
 local Regions = require(ReplicatedStorage.Shared.Config.World.Regions)
+local Locale = require(ReplicatedStorage.Shared.Util.Locale)
 local MenuController = require(script.Parent.MenuController)
 local PhoneController = require(script.Parent.PhoneController)
 local Net = require(script.Parent.Parent.Net)
@@ -60,7 +61,7 @@ local function flash(item: Net.NewsItem)
 	end
 	tickerToken += 1
 	local token = tickerToken
-	label.Text = `BREAKING · {item.Text}`
+	label.Text = `{Locale.T("News.Breaking", "BREAKING")} · {item.Text}`
 	label.TextTransparency = 1
 	label.Visible = true
 	TweenService:Create(label, TweenInfo.new(0.3), { TextTransparency = 0 }):Play()
@@ -129,7 +130,7 @@ local function newsApp(context: string): Spec?
 		local item = headlines[index]
 		table.insert(items, { Id = `News{index}`, Label = item.Text, Caption = ago(item.At), Disabled = true })
 	end
-	return { Title = "Coastline News", Subtitle = "Live from Port Solara", Items = items }
+	return { Title = Locale.T("News.Title", "Coastline News"), Subtitle = "Live from Port Solara", Items = items }
 end
 
 function NewsController:Start()

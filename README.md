@@ -88,6 +88,14 @@ lune run tools/unit-tests.luau .        # configs, data migrations, shared logic
 | `Config/Progression` | Businesses, garage slots, daily/weekly challenges, achievements & titles, car-meet votes |
 | `Config/PrivateServer` | Owner settings: traffic/pedestrian density, live events, weather and time locks |
 | `Config/Traffic`, `Config/Audio`, `Config/Tutorial` | Ambient traffic/pedestrians, sound ids + music, onboarding steps |
+| `Config/Prep` | Heist prep missions and which finales use them |
+| `Config/Reactions` | District crime heat weights/decay, patrol pay, protection money, news |
+| `Config/Customization` | Body kits, rims, underglow, liveries, horns (prices + rank gates) |
+| `Config/Activities` | Drift zones, drag strip, off-road trails, demolition derby |
+| `Config/Housing` | Apartments (price, size, slots, entrance), furniture catalog, showroom rotation |
+| `Config/Pass`, `Config/Social` | Coastline Pass tiers/rewards; bounties, rivalries, mentoring |
+| `Config/Admin` | Moderators (user ids / group rank), ban durations, report reasons, F8 panel |
+| `src/locale/Game.csv` | Localization table (es, pt, fr) mapped to `LocalizationService.Game` |
 
 ## Controls (F1 in game shows the sheet for your device)
 
@@ -103,6 +111,9 @@ lune run tools/unit-tests.luau .        # configs, data migrations, shared logic
 | 1v1 race | flash L twice at a driver · Y/N | — |
 | Cancel job · leave race | J · Backspace | — |
 | Boat / heli | WASD · Space climb · Ctrl descend | — |
+| Police backup · unmarked car | V · phone → Police | — |
+| Furniture placement (phone → Home) | mouse · R rotate · click place · Backspace cancel | right stick · X · A · B |
+| Moderation panel (admins) | F8 | — |
 | Photo mode (phone → Camera) | WASD/QE move · mouse look · F filter · G depth of field · Backspace exit | right stick · B |
 
 See [`docs/PLAYTEST.md`](docs/PLAYTEST.md) for the full playtest checklist.
@@ -115,6 +126,7 @@ See [`docs/PLAYTEST.md`](docs/PLAYTEST.md) for the full playtest checklist.
 | `src/server` | `ServerScriptService.Server` | `Boot` · `Services/` · `Components/` · generated `Net` |
 | `src/client` | `StarterPlayerScripts.Client` | `Boot` · `Controllers/` · `Components/` · `UI/` · generated `Net` |
 | `network/net.blink` | — | every remote event (Blink IDL) |
+| `src/locale` | `LocalizationService` | `Game.csv` localization table (auto-translates matching GUI text; `Util/Locale.T` for code) |
 | `src/studio` | `ServerStorage.StudioBootstrap` | edit-time world/lighting/UI generator |
 | `tools/` | — | Lune smoke test for the bootstrap + unit tests |
 

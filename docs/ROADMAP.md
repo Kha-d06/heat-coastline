@@ -34,13 +34,27 @@ the Coastal Highway corridor, and a Bayview hub outpost. Player cops only (AI po
 | 21 | Social & events ✅ | Crew wars, Bank Lockdown + Street Race Night live events, private server owner settings |
 | 22 | Hardening ✅ | Vehicle overspeed + rate-limited anti-cheat flags, money anomaly logging, AnalyticsService events for new systems, Lune unit tests in CI, touch-aware UI scaling, set-dressing art pass |
 
+## Expansion II (Phases 23–30) ✅
+
+| # | Phase | Deliverables |
+|---|---|---|
+| 23 | Heist prep ✅ | Optional prep missions on planning boards (scout, keycard, uniforms, thermite, getaway car) that buff the finale |
+| 24 | Police career ✅ | Career titles + insignia, call for backup, unmarked cars, SWAT armor, detective evidence collection |
+| 25 | World reactions ✅ | District crime heat (half-life), breaking-news ticker + News app, hot-zone patrol pay, turf protection money, crackdowns |
+| 26 | Customization ✅ | Body kits, rims, underglow, liveries, horn picker (some gated by Driver rank) |
+| 27 | Heists & activities ✅ | Art gallery, superyacht, freight train + Armored Train event; drift zones, drag strip, off-road trails, demolition derby; boat/heli smuggling |
+| 28 | Housing ✅ | Apartments with on-demand interiors, furniture placement, open-door/crew visits; rotating car showroom |
+| 29 | Social & seasons ✅ | Coastline Pass (free + cosmetic premium), crew levels + vault + HQ, player bounties, rivalries, mentoring |
+| 30 | Polish ✅ | Admin/moderation panel (F8) with bans, reports and audit log; pooled tracers + vehicle LOD; localization (es/pt/fr); more unit tests |
+
 ## Status (code complete, needs Studio playtests)
 Every phase is implemented, and each one passed StyLua, Selene, strict luau-lsp and `rojo build` before its commit.
 The world, lighting and UI come from `ServerStorage.StudioBootstrap` (see README). `tools/smoke-bootstrap.luau` checks it headlessly in CI, and `tools/unit-tests.luau` covers configs, the data migration chain and shared logic.
 
 Still to do, and only possible in Studio or live:
 - Each phase's **exit criteria**: 40-vehicle stress budgets, playtest session length, real heist runs with player cops. Use [`PLAYTEST.md`](PLAYTEST.md).
-- Paste real game pass / product ids into `Config/Products` and add licensed radio tracks to `Config/Racing.Stations`.
+- Paste real game pass / product ids into `Config/Products` (including `CoastlinePass`) and add licensed radio tracks to `Config/Racing.Stations`.
+- Add moderator user ids (or a group) to `Config/Admin`; have native speakers review `src/locale/Game.csv`.
 - Add licensed or owned sound and music asset ids to `Config/Audio` (empty ids are skipped silently).
 - Art pass over the greybox. The bootstrap only owns `Workspace.HC_World`, so move finished art outside it, or stop re-running `BuildWorld`.
 

@@ -987,3 +987,53 @@ event SocialUpdate {
 	Call: SingleSync,
 	Data: SocialStatus
 }
+
+-- ── Admin & moderation (Phase 30) ───────────────────────────────
+enum AdminOp = { Kick, Ban, Unban, Goto, Bring, Freeze, Unfreeze, ClearWanted, Announce, ForceEvent, GiveCash, Refresh }
+
+struct AdminRequest {
+	Op: AdminOp,
+	Target: f64,
+	Text: string(..120),
+	Number: f64,
+}
+
+struct ReportRequest {
+	Target: f64,
+	Reason: string(..48),
+}
+
+struct ReportEntry {
+	At: f64,
+	Reporter: string(..32),
+	Target: string(..32),
+	TargetId: f64,
+	Reason: string(..48),
+}
+
+struct AdminStatus {
+	Log: string(..160)[..60],
+	Reports: ReportEntry[..20],
+	CashGrants: boolean,
+}
+
+event AdminAction {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: AdminRequest
+}
+
+event ReportPlayer {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: ReportRequest
+}
+
+event AdminUpdate {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: AdminStatus
+}
