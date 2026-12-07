@@ -10,6 +10,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(ReplicatedStorage.Shared.Config.Theme)
 local ThemeApply = require(ReplicatedStorage.Shared.UI.ThemeApply)
@@ -78,17 +79,24 @@ function ThemeController.IsReducedMotion(): boolean
 	return reducedMotion
 end
 
+-- Unscaled pixel heights of tall panels that must always fit on screen.
+local TALL_PANELS: { [string]: number } = { Phone = 628, Menu = 580 }
+
 local function updateScale(playerGui: Instance)
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
 	end
 	local viewport = camera.ViewportSize
-	local value = math.clamp(math.min(viewport.X / 1600, viewport.Y / 900), 0.62, 1.3)
+	-- Touch devices (phones) may go smaller; tall panels (Phone, Menu) also fit the height.
+	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local minimum = if touch then 0.45 else 0.62
+	local value = math.clamp(math.min(viewport.X / 1600, viewport.Y / 900), minimum, 1.3)
 	for _, gui in playerGui:GetChildren() do
 		local scale = gui:FindFirstChild("Scale")
 		if gui:IsA("ScreenGui") and scale and scale:IsA("UIScale") then
-			scale.Scale = value
+			local fit = TALL_PANELS[gui.Name]
+			scale.Scale = if fit then math.min(value, math.max(0.35, (viewport.Y - 24) / fit)) else value
 		end
 	end
 end

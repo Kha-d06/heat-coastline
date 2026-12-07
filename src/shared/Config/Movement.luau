@@ -22,4 +22,9 @@ return table.freeze({
 	TeleportThreshold = 90,
 	CheckInterval = 0.25,
 	StrikesBeforeCorrection = 3,
+	-- Vehicles: flag when a driven assembly beats the fastest top speed (+nitro) by this factor
+	-- for VehicleOverspeedSeconds straight. Client-owned physics, so flag-only (no correction).
+	VehicleSpeedTolerance = 1.25,
+	VehicleOverspeedSeconds = 1.5,
+	FlagCooldownSeconds = 10,
 })

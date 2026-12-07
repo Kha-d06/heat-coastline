@@ -5,6 +5,7 @@
 ]]
 
 local AnalyticsService = game:GetService("AnalyticsService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Data = require(ReplicatedStorage.Shared.Types.Data)
@@ -25,7 +26,53 @@ EconomyService.Name = "EconomyService"
 EconomyService.Dependencies = { "DataService" }
 EconomyService.MoneyChanged = moneyChanged
 
+type Earning = { At: number, Amount: number }
+local earnings: { [Player]: { Earning } } = {}
+local anomalyLoggedAt: { [Player]: number } = {}
+
+-- Conversions and paid products are not "earned" and never count as anomalies.
+local function isExempt(reason: string): boolean
+	local lower = string.lower(reason)
+	return string.find(lower, "launder", 1, true) ~= nil or string.find(lower, "product", 1, true) ~= nil
+end
+
+local function watchEarnings(player: Player, delta: number, reason: string)
+	if delta <= 0 or isExempt(reason) then
+		return
+	end
+	local now = os.clock()
+	local list = earnings[player] or {}
+	earnings[player] = list
+	table.insert(list, { At = now, Amount = delta })
+	local total = 0
+	local index = 1
+	while index <= #list do
+		if now - list[index].At > Economy.AnomalyWindowSeconds then
+			table.remove(list, index)
+		else
+			total += list[index].Amount
+			index += 1
+		end
+	end
+	local single = delta >= Economy.AnomalySingleGrant
+	if (total >= Economy.AnomalyThreshold or single) and now - (anomalyLoggedAt[player] or -math.huge) > 60 then
+		anomalyLoggedAt[player] = now
+		log:Warn(
+			`money anomaly: {player.Name} ({player.UserId}) earned {total} in {Economy.AnomalyWindowSeconds}s (last +{delta} "{reason}")`
+		)
+		pcall(function()
+			AnalyticsService:LogCustomEvent(player, "MoneyAnomaly", total)
+		end)
+	end
+end
+
+function EconomyService.ForgetPlayer(player: Player)
+	earnings[player] = nil
+	anomalyLoggedAt[player] = nil
+end
+
 local function record(player: Player, data: Data.PlayerData, currency: Currency, delta: number, reason: string)
+	watchEarnings(player, delta, reason)
 	table.insert(data.Ledger, { At = os.time(), Currency = currency, Delta = delta, Reason = reason })
 	while #data.Ledger > Economy.LedgerSize do
 		table.remove(data.Ledger, 1)
@@ -122,6 +169,12 @@ function EconomyService.Launder(player: Player, amount: number, rate: number, re
 	end)
 	log:Debug(`{player.Name} laundered {dirty} -> {clean}`)
 	return clean
+end
+
+function EconomyService:Init() end
+
+function EconomyService:Start()
+	Players.PlayerRemoving:Connect(EconomyService.ForgetPlayer)
 end
 
 return EconomyService

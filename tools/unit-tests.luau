@@ -1,0 +1,290 @@
+--[[
+	Lune unit tests for pure game modules (configs, data migrations, shared logic).
+	Modules are loaded from the Rojo sourcemap into an in-memory DataModel, so the same
+	`require(script.Parent...)` paths used in Roblox work here.
+
+	Usage (after `rojo sourcemap default.project.json -o sourcemap.json`):
+		lune run tools/unit-tests.luau .
+	Exits non-zero when any test fails.
+]]
+
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
+
+local ROOT = process.args[1] or "."
+local game = roblox.Instance.new("DataModel")
+local sourcemap = serde.decode("json", fs.readFile(ROOT .. "/sourcemap.json"))
+
+local fileOf = {}
+local function build(node, parent)
+	local inst
+	if node.className == "DataModel" then
+		inst = game
+	elseif parent == game then
+		inst = game:GetService(node.className)
+	else
+		inst = roblox.Instance.new(node.className)
+		inst.Name = node.name
+		inst.Parent = parent
+	end
+	for _, path in node.filePaths or {} do
+		if string.match(path, "%.luau?$") then
+			fileOf[inst] = ROOT .. "/" .. path
+		end
+	end
+	for _, child in node.children or {} do
+		build(child, inst)
+	end
+end
+build(sourcemap, nil)
+
+-- Lune's roblox library has no Random: a small deterministic LCG with the same API.
+local RandomPolyfill = {}
+RandomPolyfill.__index = RandomPolyfill
+function RandomPolyfill.new(seed: number?)
+	return setmetatable({ state = math.floor(seed or os.clock() * 1e6) % 2147483647 + 1 }, RandomPolyfill)
+end
+function RandomPolyfill:NextNumber(min: number?, max: number?): number
+	self.state = (self.state * 48271) % 2147483647
+	local unit = self.state / 2147483647
+	local low, high = min or 0, max or 1
+	return low + (high - low) * unit
+end
+function RandomPolyfill:NextInteger(min: number, max: number): number
+	return math.min(max, min + math.floor(self:NextNumber() * (max - min + 1)))
+end
+
+local cache = {}
+local function requireInst(inst)
+	if cache[inst] ~= nil then
+		return cache[inst]
+	end
+	local path = fileOf[inst]
+	assert(path, "no file for " .. inst:GetFullName())
+	local env = setmetatable({
+		game = game,
+		script = inst,
+		require = requireInst,
+		Instance = roblox.Instance,
+		Vector3 = roblox.Vector3,
+		CFrame = roblox.CFrame,
+		Color3 = roblox.Color3,
+		Enum = roblox.Enum,
+		UDim2 = roblox.UDim2,
+		UDim = roblox.UDim,
+		Vector2 = roblox.Vector2,
+		NumberRange = roblox.NumberRange,
+		Random = RandomPolyfill,
+	}, { __index = _G })
+	local fn = luau.load(fs.readFile(path), { debugName = path, environment = env })
+	local result = fn()
+	cache[inst] = result
+	return result
+end
+
+local function load(path: string)
+	local inst = game
+	for segment in string.gmatch(path, "[^%.]+") do
+		inst = if inst == game then game:GetService(segment) else inst:FindFirstChild(segment)
+		assert(inst, "missing " .. path)
+	end
+	return requireInst(inst)
+end
+
+-- ── Tiny test runner ────────────────────────────────────────────────
+local passed, failed = 0, 0
+local function test(name: string, fn: () -> ())
+	local ok, err = pcall(fn)
+	if ok then
+		passed += 1
+		print("  ok   " .. name)
+	else
+		failed += 1
+		print("  FAIL " .. name .. "\n       " .. tostring(err))
+	end
+end
+local function expect(condition: any, message: string)
+	if not condition then
+		error(message, 2)
+	end
+end
+
+local Shared = "ReplicatedStorage.Shared"
+local Economy = load(Shared .. ".Config.Economy")
+local Heists = load(Shared .. ".Config.Heists")
+local Vehicles = load(Shared .. ".Config.Vehicles")
+local Progression = load(Shared .. ".Config.Progression")
+local Pursuit = load(Shared .. ".Config.Pursuit")
+local Events = load(Shared .. ".Config.Events")
+local Cosmetics = load(Shared .. ".Config.Cosmetics")
+local PrivateServer = load(Shared .. ".Config.PrivateServer")
+local Tutorial = load(Shared .. ".Config.Tutorial")
+local Minigame = load(Shared .. ".World.Minigame")
+local RoadGraph = load(Shared .. ".World.RoadGraph")
+local Template = load("ServerScriptService.Server.Data.Template")
+local Migrations = load("ServerScriptService.Server.Data.Migrations")
+
+local function deepCopy(value)
+	if type(value) ~= "table" then
+		return value
+	end
+	local copy = {}
+	for key, inner in value do
+		copy[key] = deepCopy(inner)
+	end
+	return copy
+end
+
+print("Data")
+test("template schema matches migration chain", function()
+	expect(Template.Template.SchemaVersion == Template.CurrentSchema, "template SchemaVersion drifted")
+	expect(Template.CurrentSchema >= 3, "expected schema v3+")
+end)
+test("v1 profile migrates to current schema", function()
+	-- Simulates DataService: Reconcile (template fill) then Migrate.
+	local data = deepCopy(Template.Template)
+	data.SchemaVersion = 1
+	data.Receipts = { good = 123, [5] = 9, bad = "x" }
+	data.Entitlements = nil
+	data.Vehicles = {}
+	for index = 1, 6 do
+		data.Vehicles["V" .. index] = { Model = "Sedan" }
+	end
+	Migrations.Migrate(data, Template.CurrentSchema)
+	expect(data.SchemaVersion == Template.CurrentSchema, "SchemaVersion not bumped")
+	expect(data.Receipts.good == 123 and data.Receipts.bad == nil and data.Receipts[5] == nil, "receipts not normalised")
+	expect(type(data.Entitlements) == "table", "entitlements missing")
+	expect(data.Tutorial.Completed and data.Tutorial.Skipped, "veterans should skip the tutorial")
+	expect(data.GarageSlots == 6, "garage slots should cover owned cars (got " .. tostring(data.GarageSlots) .. ")")
+end)
+test("current profile is untouched by migrate", function()
+	local data = deepCopy(Template.Template)
+	Migrations.Migrate(data, Template.CurrentSchema)
+	expect(data.Tutorial.Completed == false, "new players must get the tutorial")
+	expect(data.GarageSlots == Progression.Garage.BaseSlots, "base garage slots mismatch")
+end)
+
+print("Economy")
+test("rank thresholds are ascending", function()
+	local last = -1
+	for _, threshold in Economy.RankThresholds do
+		expect(threshold > last, "threshold not ascending")
+		last = threshold
+	end
+	expect(Economy.RankForRep(0) <= 1, "rank at 0 rep")
+	expect(Economy.RankForRep(math.huge) == #Economy.RankThresholds, "max rank")
+end)
+
+print("Heists")
+test("every heist ends with an Escape stage", function()
+	for id, definition in Heists.Definitions do
+		expect(definition.Id == id, id .. " id mismatch")
+		expect(definition.Stages[#definition.Stages].Kind == "Escape", id .. " must end with Escape")
+	end
+end)
+test("runs reference real vehicles and heists", function()
+	for kind, run in Heists.Runs do
+		expect(run.Kind == kind, kind .. " kind mismatch")
+		expect(Vehicles.Definitions[run.Vehicle], kind .. " vehicle missing")
+		expect(Vehicles.Colors[run.Color], kind .. " colour missing")
+		expect(run.HeistId == nil or Heists.Definitions[run.HeistId], kind .. " heist missing")
+	end
+end)
+test("hot heist pool + roles", function()
+	for _, id in Heists.HotHeist.Pool do
+		expect(Heists.Definitions[id], "hot heist " .. id .. " missing")
+	end
+	for id, role in Heists.Roles do
+		expect(role.Id == id, "role id mismatch " .. id)
+	end
+end)
+test("minigames are deterministic", function()
+	expect(Minigame.Code(12345, 2) == Minigame.Code(12345, 2), "code not deterministic")
+	expect(Minigame.Timing(1).Hits >= 1, "timing hits")
+end)
+
+print("World")
+test("road graph routes across links", function()
+	local graph = RoadGraph.new({
+		{ Id = 1, Position = roblox.Vector3.new(0, 0, 0), Class = "Street", Links = { 2 } },
+		{ Id = 2, Position = roblox.Vector3.new(100, 0, 0), Class = "Street", Links = { 3 } },
+		{ Id = 3, Position = roblox.Vector3.new(100, 0, 100), Class = "Highway", Links = {} },
+		{ Id = 4, Position = roblox.Vector3.new(500, 0, 500), Class = "Street", Links = { 99 } },
+	})
+	expect(graph.Count == 4, "node count")
+	local path = graph:FindPath(roblox.Vector3.new(1, 0, 1), roblox.Vector3.new(99, 0, 99))
+	expect(#path >= 2, "expected a path, got " .. #path)
+	expect(graph:Nearest(roblox.Vector3.new(490, 0, 490)).Id == 4, "nearest node")
+end)
+
+print("Progression")
+test("challenge ids unique and pools large enough", function()
+	local seen = {}
+	for _, pool in { Progression.Daily, Progression.Weekly } do
+		for _, challenge in pool do
+			expect(not seen[challenge.Id], "duplicate challenge " .. challenge.Id)
+			seen[challenge.Id] = true
+			expect(challenge.Goal > 0, challenge.Id .. " goal")
+		end
+	end
+	expect(#Progression.Daily >= Progression.DailyCount, "daily pool too small")
+	expect(#Progression.Weekly >= Progression.WeeklyCount, "weekly pool too small")
+end)
+test("reward vehicles exist and are not sold", function()
+	local function check(reward, label)
+		if reward and reward.Vehicle then
+			local definition = Vehicles.Definitions[reward.Vehicle]
+			expect(definition, label .. " vehicle missing")
+			expect(not definition.Purchasable, label .. " rare car is purchasable")
+		end
+	end
+	for _, challenge in Progression.Weekly do
+		check(challenge.Reward, challenge.Id)
+	end
+	for _, achievement in Progression.Achievements do
+		check(achievement.Reward, achievement.Id)
+	end
+end)
+test("businesses have per-level tables", function()
+	for id, business in Progression.Businesses do
+		expect(#business.IncomePerHour == #business.UpgradePrices + 1, id .. " upgrade table length")
+		expect(#business.LaunderCapBonus == #business.IncomePerHour, id .. " launder table length")
+	end
+	local bonus = Progression.LaunderCapBonus({ Laundromat = { Level = 2, Stored = 0, LastTick = 0 } })
+	expect(bonus == Progression.Businesses.Laundromat.LaunderCapBonus[2], "launder cap bonus")
+end)
+
+print("Systems")
+test("pursuit unlocks ascend by rank", function()
+	local last = 0
+	for _, unlock in Pursuit.Unlocks do
+		expect(unlock.Rank >= last, "unlock order")
+		last = unlock.Rank
+	end
+end)
+test("live events reference real content", function()
+	for _, id in Events.Rotation do
+		local definition = Events.Definitions[id]
+		expect(definition, "rotation id " .. id)
+		expect(definition.RewardWrap == nil or Cosmetics.Wraps[definition.RewardWrap], id .. " wrap missing")
+	end
+end)
+test("private server defaults are valid options", function()
+	for _, setting in PrivateServer.Settings do
+		expect(table.find(setting.Options, setting.Default), setting.Key .. " default")
+		expect(#setting.Options == #setting.OptionLabels, setting.Key .. " labels")
+	end
+end)
+test("tutorial tracks have steps", function()
+	for track, steps in Tutorial.Tracks do
+		expect(#steps > 0, track .. " empty")
+	end
+end)
+
+print(string.format("\n%d passed, %d failed", passed, failed))
+if failed > 0 then
+	process.exit(1)
+end

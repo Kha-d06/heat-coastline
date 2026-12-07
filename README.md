@@ -61,10 +61,18 @@ What it generates:
 | Wetlands | Dirt road, the Saltmarsh Causeway bridge over the creek, marsh shack (fence, safehouse, criminal spawn) |
 | Bayview | 4×3 grid, Old Town hideout, Bayview PD outpost, gas station, Bayview Customs, Docks black market + fence, Bayview Docks depot, moored cargo ship (hack + 3 marked containers), cranes, helipad, harbor marina |
 | Everywhere | RegionVolumes for every region/district, 4 speed traps, street lights, 13 parked cars, 8 witnesses, 2 convoy route markers, StreamProbe |
+| Street crime & getaways | 4 ATMs (Solara ×3, Bayview), 7 hide spots (dumpsters, hedges, marsh reeds), 2 drive-through car washes |
+| Set dressing | Beach palms, tower aviation beacons, benches and planters (`HC_World.Props`, no gameplay) |
 
 Runtime-only tags are never placed by hand: `Vehicle`, `Deployable`, `CuffPrompt`, `TeamPrompt`.
 
-Headless check, the same one CI runs: `rojo sourcemap default.project.json -o sourcemap.json && lune run tools/smoke-bootstrap.luau .`
+Headless checks, the same ones CI runs:
+
+```
+rojo sourcemap default.project.json -o sourcemap.json
+lune run tools/smoke-bootstrap.luau .   # world/UI build + tag contracts + GPS
+lune run tools/unit-tests.luau .        # configs, data migrations, shared logic
+```
 
 ## Feature flags & live config
 
@@ -74,7 +82,12 @@ Headless check, the same one CI runs: `rojo sourcemap default.project.json -o so
 | `Config/Products` | Game pass / product ids. `0` means not configured (shows "Coming soon", never prompted). Cosmetics and convenience only. |
 | `Config/Events` | Live-event rotation. Set the ReplicatedStorage attribute `ForceLiveEvent` = `"NeonCruise"` (etc.) to test one in Studio. |
 | `Config/Racing.Stations` | Radio tracks. Add **licensed or owned** audio asset ids only. |
-| `Config/Crews` | Crew cost/size, turf points, season length |
+| `Config/Crews` | Crew cost/size, turf points, season length, crew wars |
+| `Config/Heists` | Heists, crew roles, heist of the hour, scheduled road runs (convoy, courier van, VIP motorcade) |
+| `Config/Pursuit` | Police rank unlocks (radio roadblock, K9, PIT, heli spotlight), hide spots, car wash |
+| `Config/Progression` | Businesses, garage slots, daily/weekly challenges, achievements & titles, car-meet votes |
+| `Config/PrivateServer` | Owner settings: traffic/pedestrian density, live events, weather and time locks |
+| `Config/Traffic`, `Config/Audio`, `Config/Tutorial` | Ambient traffic/pedestrians, sound ids + music, onboarding steps |
 
 ## Controls (F1 in game shows the sheet for your device)
 
@@ -85,11 +98,12 @@ Headless check, the same one CI runs: `rojo sourcemap default.project.json -o so
 | Handbrake · nitro | Space · Shift | A · X |
 | Horn · lights · siren · radio | H · L · Q · R | L1 · D-pad |
 | Weapons | 1/2/3 · LMB · R | L1 · R2 · X |
-| Police tools | G spikes · B roadblock · P accept dispatch | D-pad down |
+| Police tools | G spikes · B roadblock · T radio roadblock (rank 2) · P accept dispatch | D-pad down |
 | Heists | E interact · T trunk stash · K jammer | — |
 | 1v1 race | flash L twice at a driver · Y/N | — |
 | Cancel job · leave race | J · Backspace | — |
 | Boat / heli | WASD · Space climb · Ctrl descend | — |
+| Photo mode (phone → Camera) | WASD/QE move · mouse look · F filter · G depth of field · Backspace exit | right stick · B |
 
 See [`docs/PLAYTEST.md`](docs/PLAYTEST.md) for the full playtest checklist.
 
@@ -102,7 +116,7 @@ See [`docs/PLAYTEST.md`](docs/PLAYTEST.md) for the full playtest checklist.
 | `src/client` | `StarterPlayerScripts.Client` | `Boot` · `Controllers/` · `Components/` · `UI/` · generated `Net` |
 | `network/net.blink` | — | every remote event (Blink IDL) |
 | `src/studio` | `ServerStorage.StudioBootstrap` | edit-time world/lighting/UI generator |
-| `tools/` | — | Lune smoke test for the bootstrap |
+| `tools/` | — | Lune smoke test for the bootstrap + unit tests |
 
 ## Conventions
 

@@ -14,6 +14,8 @@ local CombatService = require(script.Parent.CombatService)
 local HeistService = require(script.Parent.HeistService)
 local JobService = require(script.Parent.JobService)
 local PlayerSessionService = require(script.Parent.PlayerSessionService)
+local ProgressionService = require(script.Parent.ProgressionService)
+local PursuitService = require(script.Parent.PursuitService)
 local RaceService = require(script.Parent.RaceService)
 local TeamService = require(script.Parent.TeamService)
 local VehicleService = require(script.Parent.VehicleService)
@@ -32,6 +34,8 @@ TelemetryService.Dependencies = {
 	"HeistService",
 	"JobService",
 	"PlayerSessionService",
+	"ProgressionService",
+	"PursuitService",
 	"RaceService",
 	"TeamService",
 	"VehicleService",
@@ -88,6 +92,20 @@ function TelemetryService:Start()
 	end)
 	HeistService.Escaped:Connect(function(player: Player, site: HeistService.Site)
 		TelemetryService.Event(player, `HeistEscape_{site.Definition.Id}`)
+		local role = player:GetAttribute("HeistRole")
+		TelemetryService.Event(player, `HeistRole_{if type(role) == "string" then role else "None"}`)
+		if HeistService.IsHot(site.Definition.Id) then
+			TelemetryService.Event(player, "HotHeistEscape")
+		end
+	end)
+	ProgressionService.Achieved:Connect(function(player: Player, id: string)
+		TelemetryService.Event(player, `Achievement_{id}`)
+	end)
+	PursuitService.Pitted:Connect(function(officer: Player)
+		TelemetryService.Event(officer, "Pit")
+	end)
+	PursuitService.Washed:Connect(function(player: Player)
+		TelemetryService.Event(player, "CarWash")
 	end)
 	JobService.Completed:Connect(function(player: Player, definition, amount: number)
 		step(player, "FirstActivity")

@@ -35,3 +35,6 @@ jobs:
 
       - name: StudioBootstrap smoke test (Lune)
         run: lune run tools/smoke-bootstrap.luau .
+
+      - name: Unit tests (Lune)
+        run: lune run tools/unit-tests.luau .

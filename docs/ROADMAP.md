@@ -21,13 +21,27 @@ the Coastal Highway corridor, and a Bayview hub outpost. Player cops only (AI po
 ## Post-slice ✅
 10 AI police pool (patrol/SWAT, behind `Features.AiPolice`) ✅ · 11 Bank + Armored Truck + black market ✅ · 12 full map (Beachfront, Suburbs, Bayview Docks, Wetlands) + boats/helicopters + Cargo Ship ✅ · 13 Crews/Syndicates, turf, Infamy prestige, seasonal boards ✅ · 14 Monetization (cosmetic wraps, bundles, duffel/VIP convenience, private servers) + Casino + live events ✅.
 
+## Expansion (Phases 15–22) ✅
+
+| # | Phase | Deliverables |
+|---|---|---|
+| 15 | Living city ✅ | Kinematic ambient traffic on the road graph (lane offsets, braking, honks, panic, carjacking), sidewalk pedestrians that witness and flee, traffic cover lowers police detection |
+| 16 | Audio ✅ | SoundGroups + per-player volume settings, music director (calm/wanted/chase/heist/race), per-weapon gunshots, drills, alarms, tyre screech, rotors |
+| 17 | Onboarding ✅ | Schema v3, criminal + police tutorial tracks with Coach card and GPS waypoints, rewards, skip/restart |
+| 18 | Heist depth ✅ | Crew roles (Hacker/Driver/Muscle/Lookout), heist of the hour, ATMs, courier vans, VIP motorcade escorts |
+| 19 | Pursuit ✅ | Police rank unlocks: radio roadblocks, K9, PIT maneuvers, heli spotlight; getaways: hide spots, car wash, car swaps |
+| 20 | Progression ✅ | Businesses (income + launder cap), garage slots, rare cars, daily/weekly challenges, achievements + titles, photo mode, car-meet votes |
+| 21 | Social & events ✅ | Crew wars, Bank Lockdown + Street Race Night live events, private server owner settings |
+| 22 | Hardening ✅ | Vehicle overspeed + rate-limited anti-cheat flags, money anomaly logging, AnalyticsService events for new systems, Lune unit tests in CI, touch-aware UI scaling, set-dressing art pass |
+
 ## Status (code complete, needs Studio playtests)
 Every phase is implemented, and each one passed StyLua, Selene, strict luau-lsp and `rojo build` before its commit.
-The world, lighting and UI come from `ServerStorage.StudioBootstrap` (see README). `tools/smoke-bootstrap.luau` checks it headlessly in CI.
+The world, lighting and UI come from `ServerStorage.StudioBootstrap` (see README). `tools/smoke-bootstrap.luau` checks it headlessly in CI, and `tools/unit-tests.luau` covers configs, the data migration chain and shared logic.
 
 Still to do, and only possible in Studio or live:
 - Each phase's **exit criteria**: 40-vehicle stress budgets, playtest session length, real heist runs with player cops. Use [`PLAYTEST.md`](PLAYTEST.md).
 - Paste real game pass / product ids into `Config/Products` and add licensed radio tracks to `Config/Racing.Stations`.
+- Add licensed or owned sound and music asset ids to `Config/Audio` (empty ids are skipped silently).
 - Art pass over the greybox. The bootstrap only owns `Workspace.HC_World`, so move finished art outside it, or stop re-running `BuildWorld`.
 
 ## Policy notes

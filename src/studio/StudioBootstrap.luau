@@ -839,6 +839,79 @@ local function buildRaces(world: Instance)
 	end
 end
 
+-- ── Set dressing (greybox art pass) ────────────────────────────────────
+-- Cheap, non-gameplay detail: beach palms, rooftop beacons, benches and planters.
+-- Everything is anchored, non-colliding where players walk through, and CastShadow off
+-- for small parts to keep the shadow budget down.
+
+local function palm(parent: Instance, base: Vector3, lean: number)
+	local trunkHeight = 22
+	local tilt = CFrame.Angles(0, lean, math.rad(8))
+	local trunk = block(parent, "PalmTrunk", Vector3.new(1.4, trunkHeight, 1.4), CFrame.new(base) * tilt * CFrame.new(0, trunkHeight / 2, 0), rgb(120, 90, 60), Enum.Material.Wood)
+	trunk.CastShadow = false
+	local top = (CFrame.new(base) * tilt * CFrame.new(0, trunkHeight, 0)).Position
+	for index = 0, 4 do
+		local angle = index * math.pi * 2 / 5 + lean
+		local frond = block(
+			parent,
+			"PalmFrond",
+			Vector3.new(1.6, 0.3, 11),
+			CFrame.new(top) * CFrame.Angles(0, angle, 0) * CFrame.Angles(math.rad(-18), 0, 0) * CFrame.new(0, 0, -5),
+			rgb(52, 140, 70),
+			Enum.Material.Grass
+		)
+		frond.CanCollide = false
+		frond.CastShadow = false
+	end
+end
+
+local function bench(parent: Instance, position: Vector3, yaw: number)
+	local frame = CFrame.new(position) * CFrame.Angles(0, yaw, 0)
+	local seat = block(parent, "BenchSeat", Vector3.new(6, 0.4, 2), frame * CFrame.new(0, 1.6, 0), rgb(130, 95, 60), Enum.Material.WoodPlanks)
+	seat.CastShadow = false
+	local back = block(parent, "BenchBack", Vector3.new(6, 1.6, 0.3), frame * CFrame.new(0, 2.6, 0.9), rgb(130, 95, 60), Enum.Material.WoodPlanks)
+	back.CastShadow = false
+	for _, x in { -2.6, 2.6 } do
+		block(parent, "BenchLeg", Vector3.new(0.3, 1.4, 1.8), frame * CFrame.new(x, 0.7, 0), Palette.Steel, Enum.Material.Metal).CastShadow = false
+	end
+end
+
+local function planter(parent: Instance, position: Vector3)
+	block(parent, "Planter", Vector3.new(5, 2, 5), CFrame.new(position + Vector3.new(0, 1, 0)), Palette.Concrete, Enum.Material.Concrete)
+	local shrub = block(parent, "Shrub", Vector3.new(4, 2.4, 4), CFrame.new(position + Vector3.new(0, 3.1, 0)), Palette.Grass, Enum.Material.Grass)
+	shrub.CanCollide = false
+	shrub.CastShadow = false
+end
+
+local function beacon(parent: Instance, roof: Vector3)
+	block(parent, "Antenna", Vector3.new(0.6, 18, 0.6), CFrame.new(roof + Vector3.new(0, 9, 0)), Palette.Steel, Enum.Material.Metal)
+	local lamp = neon(parent, "AviationLight", Vector3.new(1.2, 1.2, 1.2), CFrame.new(roof + Vector3.new(0, 18.6, 0)), rgb(255, 40, 40))
+	light(lamp, rgb(255, 40, 40), 30, 2)
+end
+
+local function buildProps(world: Instance)
+	local props = folder(world, "Props")
+	-- Beachfront palms (skip the marina pier at x = -250).
+	for x = -650, 650, 100 do
+		if math.abs(x + 250) > 30 then
+			palm(props, Vector3.new(x, 1, 722 + (x % 200) / 20), math.rad((x * 37) % 360))
+		end
+	end
+	-- Rooftop beacons on the downtown towers (heights match tower() calls).
+	beacon(props, Vector3.new(-375, 222, 125))
+	beacon(props, Vector3.new(-125, 302, -375))
+	beacon(props, Vector3.new(-600, 182, -600))
+	-- Street furniture along the main east-west boulevard.
+	for _, x in { -440, -310, -60, 190, 310, 440 } do
+		bench(props, Vector3.new(x, 2, 30), math.pi)
+		planter(props, Vector3.new(x + 10, 2, -30))
+	end
+	-- Boardwalk lot edge.
+	for x = 60, 190, 65 do
+		bench(props, Vector3.new(x, 2, 455), 0)
+	end
+end
+
 local function buildPointsOfInterest(world: Instance)
 	local poi = folder(world, "PortSolara")
 	local bay = folder(world, "Bayview")
@@ -955,6 +1028,7 @@ function Bootstrap.BuildWorld(): Folder
 	buildHighwayFeatures(world)
 	buildPointsOfInterest(world)
 	buildRaces(world)
+	buildProps(world)
 	return world
 end
 

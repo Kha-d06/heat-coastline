@@ -28,6 +28,11 @@ local Economy = {
 	ArrestDirtyCashLoss = 0.35,
 	-- Death (not arrest) drops a smaller share.
 	DeathDirtyCashLoss = 0.15,
+	-- Money anomaly logging (EconomyService): earnings (clean + dirty sources, excluding
+	-- laundering conversions and Robux products) above this within the window are logged.
+	AnomalyWindowSeconds = 600,
+	AnomalyThreshold = 400000,
+	AnomalySingleGrant = 150000,
 }
 
 function Economy.RankForRep(rep: number): number

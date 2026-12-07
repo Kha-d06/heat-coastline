@@ -248,3 +248,59 @@ Sites:
 - [ ] With 4 players for 20 min (heist, chase, race, job): no errors in server or client Output.
 - [ ] Remote rate limiting: spamming phone actions shows no errors and no duplicate rewards.
 - [ ] Leave mid-heist, mid-race and mid-job. The others continue, nothing leaks, and the data saves.
+
+## 13. Traffic, pedestrians & audio (Phases 15–16)
+
+- [ ] Ambient cars drive the road graph in lane, brake for each other and honk when blocked.
+- [ ] Gunfire near traffic makes it panic; carjacking a traffic car reports Carjacking.
+- [ ] Pedestrians walk sidewalks, flee from gunfire and act as witnesses.
+- [ ] Settings → volumes change music/effects/vehicle/interface groups and persist after rejoin.
+- [ ] Music shifts calm → wanted → chase → heist → race as the situation changes.
+
+## 14. Tutorial (Phase 17)
+
+- [ ] New player: Coach card appears for the chosen team; each step advances with its action and sets a waypoint.
+- [ ] Skip works; Settings → Restart tutorial replays it; reward paid once.
+- [ ] Existing (v2) profile migrates with the tutorial marked done and enough garage slots.
+
+## 15. Heist roles & dynamic crimes (Phase 18)
+
+- [ ] Phone → Heists → Role: pick Hacker/Driver/Muscle/Lookout; can't change mid-heist.
+- [ ] Hacker gets an easier minigame and faster drill; Driver crews escape sooner; Muscle takes less damage mid-heist.
+- [ ] Lookout: police near the heist appear as blue minimap blips every few seconds.
+- [ ] Loot grows +5% per different role in the crew. The HOT heist pays extra loot and rep.
+- [ ] ATMs: timing hack then cassette grab; escape radius is short.
+- [ ] Courier van and VIP motorcade spawn on schedule; police near the motorcade earn pay; stopping it pays criminals a ransom.
+
+## 16. Pursuit & getaways (Phase 19)
+
+- [ ] Police rank 2+: T drops two barriers + spikes on the road ahead of the nearest suspect (60 s cooldown).
+- [ ] Rank 3+ on foot: K9 flags a criminal carrying a duffel nearby.
+- [ ] Rank 4+: tapping a fleeing car's rear quarter at speed spins it out.
+- [ ] Rank 5+ police heli: spotlight on; suspects below stay spotted.
+- [ ] Hide in a dumpster while unseen; police within 10 studs or a Search reveal you.
+- [ ] Car wash breaks the vehicle profile ($250) when unseen; swapping into an unprofiled car also does.
+
+## 17. Progression (Phase 20)
+
+- [ ] Buy a business, wait, collect clean cash; upgrades raise income and the daily launder cap.
+- [ ] Buy garage slots; a full garage blocks dealer purchases.
+- [ ] Daily (3) + weekly (3) challenges show in Profile and the CHALLENGES tracker; completing one pays out once.
+- [ ] Achievements unlock titles; equipping one shows on the nametag after respawn too.
+- [ ] Photo mode hides all UI; filters and depth of field work; exiting restores the HUD and camera.
+- [ ] Car meet: vote for a ride; after the round the winner is announced and paid.
+
+## 18. Crew wars, events & private servers (Phase 21)
+
+- [ ] Leader declares war on a rival crew (2+ online each); fighting them adds no wanted level; kills score and add turf.
+- [ ] War ends after 15 min with payout to the winners; the same pair can't re-declare for an hour.
+- [ ] `ForceLiveEvent = "BankLockdown"`: bank loot ×2, police bounties ×1.5.
+- [ ] `ForceLiveEvent = "StreetRaceNight"`: clock jumps to 22:00, clear weather, race prizes ×2.
+- [ ] Private server owner: Settings shows Server rows; traffic/pedestrians/events/weather/time changes apply and persist.
+
+## 19. Hardening (Phase 22)
+
+- [ ] A speed-hacked vehicle logs an AntiCheat warning (rate-limited) without kicking.
+- [ ] Granting >$150k at once or >$400k in 10 min logs a money anomaly.
+- [ ] On a phone-sized viewport the Phone and menus fit on screen.
+- [ ] `lune run tools/unit-tests.luau .` passes locally and in CI.
