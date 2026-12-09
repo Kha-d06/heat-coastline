@@ -850,6 +850,7 @@ Builder.PhoneApps = {
 	{ Id = "Home", Glyph = "⌂", Label = "Home", Token = "Accent.Sunset" },
 	{ Id = "Pass", Glyph = "✚", Label = "Pass", Token = "Money.Clean" },
 	{ Id = "Social", Glyph = "☍", Label = "Social", Token = "Accent.Pink" },
+	{ Id = "Fines", Glyph = "⚖", Label = "Fines", Token = "Status.Police" },
 	{ Id = "Camera", Glyph = "◎", Label = "Camera", Token = "Accent.Cyan" },
 	{ Id = "Store", Glyph = "★", Label = "Store", Token = "Accent.Sunset" },
 	{ Id = "Settings", Glyph = "⚙", Label = "Settings", Token = "Text.Secondary" },

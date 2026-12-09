@@ -366,3 +366,12 @@ Sites:
 - [ ] AI cars queue behind the stop line on red and pull away on green; cars fired upon run the light.
 - [ ] Driving a player car through a red (above ~10 mph) shows a red-light camera warning; a police car with its siren on is not flagged.
 - [ ] Running a red at very high speed also adds heat (RecklessDriving).
+
+## 28. Fines & license (Phase 33)
+
+- [ ] Running a red or tripping a speed camera adds a fine plus points in phone → Fines; cash is not taken until you pay.
+- [ ] Pay one fine and Pay all both take cash and clear the list; with too little cash you get a warning.
+- [ ] Reaching 12 points suspends the license, and driving near a police officer while suspended adds a "Driving while suspended" fine (2-minute cooldown).
+- [ ] A fine left unpaid for 20 minutes shows OVERDUE (+25%). An overdue total of $800 or more shows WARRANT, and a nearby patrol adds heat.
+- [ ] Police: phone → Fines → Write a ticket lists nearby players. Ticketing a stopped driver who isn't wanted pays the officer 30% plus rep; a moving, wanted or recently ticketed driver is refused.
+- [ ] Being arrested settles overdue fines. Fines, points and suspensions survive a rejoin.

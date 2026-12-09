@@ -34,6 +34,15 @@ export type BusinessRecord = {
 	LastTick: number, -- os.time() of the last income tick
 }
 
+export type FineRecord = {
+	Id: string,
+	Offence: string,
+	Amount: number,
+	IssuedAt: number,
+	DueAt: number,
+	Issuer: string,
+}
+
 export type PlayerData = {
 	SchemaVersion: number,
 	Cash: number,
@@ -72,6 +81,15 @@ export type PlayerData = {
 	Pass: { Season: number, Xp: number, Claimed: { [string]: boolean } }, -- "<tier>F" / "<tier>P"
 	MentorUserId: number, -- rookie side: who mentors you (0 = none)
 	MentorGraduates: number, -- mentor side: rookies you've graduated -- "Drift:<zone>" score, "Drag:<id>"/"Trail:<id>" seconds
+	-- Phase 33: traffic fines + license points (os.time timestamps)
+	Fines: {
+		Items: { FineRecord },
+		Points: number,
+		PointsAt: number, -- last time points were decayed
+		SuspendedUntil: number,
+		NextId: number,
+		Paid: number, -- lifetime paid
+	},
 	Ledger: { LedgerEntry },
 	Settings: { [string]: number },
 }

@@ -48,6 +48,7 @@ the Coastal Highway corridor, and a Bayview hub outpost. Player cops only (AI po
 | 30 | Polish ✅ | Admin/moderation panel (F8) with bans, reports and audit log; pooled tracers + vehicle LOD; localization (es/pt/fr); more unit tests |
 | 31 | City & graphics ✅ | Generic NYC-style city kit (towers, lofts, brownstones, warehouses), full streetscape (sidewalks, crosswalks, lane paint, lamps, trees, steam vents, metro entrances), filmic lighting retune, volumetric clouds, harbour water |
 | 32 | Traffic signals ✅ | Signalized grid junctions with deterministic shared timing, client-rendered lamps, AI traffic that stops on red (panicking drivers run it), red-light cameras for player drivers (siren exempt, very fast runs count as reckless driving) |
+| 33 | Fines & license ✅ | Persistent fines with due dates and late fees, license points with decay and suspension, red-light/speed camera tickets, officer traffic stops (commission + rep), warrants for overdue fines, phone Fines app |
 
 ## Status (code complete, needs Studio playtests)
 Every phase is implemented, and each one passed StyLua, Selene, strict luau-lsp and `rojo build` before its commit.

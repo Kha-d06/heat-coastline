@@ -450,6 +450,20 @@ test("traffic signals never show two greens", function()
 	expect(Signals.AxisOf(roblox.Vector3.new(5, 0, 1)) == "X" and Signals.AxisOf(roblox.Vector3.new(1, 0, -5)) == "Z", "axis of travel")
 end)
 
+test("fines config is consistent", function()
+	local Fines = load(Shared .. ".Config.Fines")
+	for id, offence in Fines.Offences do
+		expect(offence.Fine > 0 and offence.Points >= 0 and #offence.Label > 0, "offence " .. id)
+	end
+	for _, id in Fines.OfficerOrder do
+		expect(Fines.Offences[id] and Fines.Offences[id].Officer, "officer offence " .. id)
+	end
+	expect(Fines.MaxPoints > 0 and Fines.DueSeconds > 0 and Fines.SuspensionSeconds > 0, "fine timings")
+	expect(Fines.Ticket.Commission > 0 and Fines.Ticket.Commission < 1, "commission share")
+	expect(string.find(fs.readFile(ROOT .. "/src/shared/Config/Wanted.luau"), "OutstandingWarrant", 1, true) ~= nil, "warrant heat weight")
+	expect(string.find(fs.readFile(ROOT .. "/src/server/Data/Template.luau"), "Fines = {", 1, true) ~= nil, "template has fines")
+end)
+
 print(string.format("\n%d passed, %d failed", passed, failed))
 if failed > 0 then
 	process.exit(1)

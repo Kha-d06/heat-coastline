@@ -15,6 +15,7 @@ App.News,News,,,Noticias,Notícias,Infos
 App.Home,Home,,,Casa,Casa,Maison
 App.Pass,Pass,,,Pase,Passe,Pass
 App.Social,Social,,,Social,Social,Social
+App.Fines,Fines,,,Multas,Multas,Amendes
 App.Camera,Camera,,,Cámara,Câmera,Appareil photo
 App.Store,Store,,,Tienda,Loja,Boutique
 App.Settings,Settings,,,Ajustes,Configurações,Paramètres
@@ -45,3 +46,6 @@ Pass.Title,Coastline Pass,,,Pase Costero,Passe do Litoral,Pass Côtier
 Activity.Derby,DEMOLITION DERBY,,,DERBI DE DEMOLICIÓN,DERBY DE DEMOLIÇÃO,DERBY DE DÉMOLITION
 Activity.Drag,DRAG,,,ARRANCONES,ARRANCADA,DRAG
 Moderation.Title,Moderation,,,Moderación,Moderação,Modération
+Fines.Title,Fines & license,,,Multas y licencia,Multas e carteira,Amendes et permis
+Fines.PayAll,Pay all fines,,,Pagar todas las multas,Pagar todas as multas,Payer toutes les amendes
+Fines.Ticket,Write a ticket,,,Poner una multa,Aplicar uma multa,Dresser une amende

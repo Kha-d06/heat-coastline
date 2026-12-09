@@ -1,7 +1,7 @@
 --!strict
 --[[
 	SpeedTrap — highway camera. Measures player-driven vehicles inside the radius:
-	over limit + tolerance → fine; over the heat threshold → Speeding crime (captures the
+	over limit + tolerance → recorded fine + license points (FineService); over the heat threshold → Speeding crime (captures the
 	vehicle profile). Sets attribute FlashAt for the client flash effect.
 ]]
 
@@ -14,7 +14,7 @@ local Component = require(ReplicatedStorage.Shared.Core.Component)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Services = script.Parent.Parent.Services
 local CrimeService = require(Services.CrimeService)
-local EconomyService = require(Services.EconomyService)
+local FineService = require(Services.FineService)
 local RegionService = require(Services.RegionService)
 local TeamService = require(Services.TeamService)
 local VehicleService = require(Services.VehicleService)
@@ -47,11 +47,11 @@ return Component.Define({
 								cooldowns[driver] = now + Highway.SpeedTrapCooldown
 								part:SetAttribute("FlashAt", workspace:GetServerTimeNow())
 								local mph = math.floor(Format.StudsToMph(speed))
-								local fined = EconomyService.Take(driver, "Cash", rule.Fine, "SpeedingFine")
 								Net.Notify.Fire(driver, {
 									Kind = "Warning",
-									Text = `Speed camera: {mph} mph. Fined ${fined}.`,
+									Text = `Speed camera: {mph} mph.`,
 								})
+								FineService.Issue(driver, "Speeding", { Amount = rule.Fine, Issuer = "Speed camera" })
 								if speed > rule.HeatThresholdStudsPerSecond then
 									local region = RegionService.GetAt(position)
 									CrimeService.Report({

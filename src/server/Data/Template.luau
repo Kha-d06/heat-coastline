@@ -52,6 +52,7 @@ local Template: Data.PlayerData = {
 	Pass = { Season = 0, Xp = 0, Claimed = {} },
 	MentorUserId = 0,
 	MentorGraduates = 0,
+	Fines = { Items = {}, Points = 0, PointsAt = 0, SuspendedUntil = 0, NextId = 1, Paid = 0 },
 	Ledger = {},
 	Settings = {},
 }

@@ -20,6 +20,7 @@ local CrimeHeat: { [Crime.CrimeKind]: number } = {
 	Smuggling = 55,
 	EvadingPolice = 18,
 	AssaultOnOfficer = 80,
+	OutstandingWarrant = 25, -- unpaid overdue fines spotted by a patrol (Phase 33)
 }
 
 -- Heat required for 1..6 stars.

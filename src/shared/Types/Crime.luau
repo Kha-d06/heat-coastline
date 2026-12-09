@@ -21,6 +21,7 @@ export type CrimeKind =
 	| "Smuggling"
 	| "EvadingPolice"
 	| "AssaultOnOfficer"
+	| "OutstandingWarrant"
 
 export type ReportSource = "Witness" | "Camera" | "SpeedTrap" | "Officer" | "Alarm" | "Scanner"
 

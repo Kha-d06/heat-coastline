@@ -1037,3 +1037,48 @@ event AdminUpdate {
 	Call: SingleSync,
 	Data: AdminStatus
 }
+
+-- ── Fines & license (Phase 33) ──────────────────────────────────
+struct FineEntry {
+	Id: string(..16),
+	Offence: string(..24),
+	Label: string(..48),
+	Amount: f64,
+	IssuedAt: f64,
+	DueAt: f64,
+	Issuer: string(..32),
+	Overdue: boolean,
+}
+
+struct FinesStatus {
+	Fines: FineEntry[..32],
+	Points: u8,
+	MaxPoints: u8,
+	SuspendedUntil: f64,
+	Warrant: boolean,
+	Total: f64,
+	Paid: f64,
+}
+
+event FinesUpdate {
+	From: Server,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: FinesStatus
+}
+
+enum FineOp = { Pay, PayAll, Ticket }
+
+struct FineRequest {
+	Op: FineOp,
+	Id: string(..16),
+	Target: f64,
+	Offence: string(..24),
+}
+
+event FineAction {
+	From: Client,
+	Type: Reliable,
+	Call: SingleSync,
+	Data: FineRequest
+}
