@@ -28,6 +28,11 @@ export type Result = {
 	Intersections: { { Position: Vector3, HalfX: number, HalfZ: number, Arms: { Vector3 } } },
 }
 
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Tags = require(ReplicatedStorage.Shared.Config.Tags)
+
 local CityKit = {}
 
 local rgb = Color3.fromRGB
@@ -756,6 +761,72 @@ function CityKit.Build(parent: Instance, options: Options): Result
 	end
 
 	return { Buildings = buildingCount, Parts = partCount, Lamps = lamps, Intersections = intersections }
+end
+
+-- ── Traffic signals (Phase 32) ─────────────────────────────────────────
+
+export type Junction = { Position: Vector3, HalfX: number, HalfZ: number, Arms: { Vector3 } }
+
+local LAMP_OFF: { [string]: Color3 } = {
+	Red = rgb(70, 18, 16),
+	Yellow = rgb(74, 58, 14),
+	Green = rgb(14, 60, 34),
+}
+
+local function signalHead(parent: Instance, frame: CFrame, nodeId: number, axis: string)
+	local m = model(parent, "SignalHead")
+	part(m, "Housing", Vector3.new(1.7, 5, 1.4), frame, rgb(36, 36, 30), Enum.Material.Metal)
+	part(m, "Backplate", Vector3.new(2.8, 6, 0.15), frame * CFrame.new(0, 0, 0.8), rgb(14, 14, 14), Enum.Material.SmoothPlastic)
+	for index, lampName in { "Red", "Yellow", "Green" } do
+		local lens = part(m, lampName, Vector3.new(1.15, 1.15, 1.15), frame * CFrame.new(0, 3 - index * 1.55 + 0.1, -0.62), LAMP_OFF[lampName], Enum.Material.SmoothPlastic)
+		lens.Shape = Enum.PartType.Ball
+		part(m, "Visor", Vector3.new(1.4, 0.15, 0.9), frame * CFrame.new(0, 3 - index * 1.55 + 0.8, -1.05), rgb(36, 36, 30), Enum.Material.Metal)
+	end
+	m.PrimaryPart = m:FindFirstChild("Housing") :: BasePart
+	CollectionService:AddTag(m, Tags.TrafficSignal)
+	m:SetAttribute("NodeId", nodeId)
+	m:SetAttribute("Axis", axis)
+end
+
+-- Builds a signal pole + mast arm per approach and an invisible junction box per node.
+-- `nodeIdAt` maps a junction position to its RoadGraph NodeId. Returns the head count.
+function CityKit.BuildSignals(parent: Instance, junctions: { Junction }, nodeIdAt: (position: Vector3) -> number?): number
+	local signals = folder(parent, "TrafficSignals")
+	local heads = 0
+	for _, junction in junctions do
+		local nodeId = nodeIdAt(junction.Position)
+		if not nodeId then
+			continue
+		end
+		local p = junction.Position
+		local box = part(signals, `Junction{nodeId}`, Vector3.new(junction.HalfZ * 2, 12, junction.HalfX * 2), CFrame.new(p.X, p.Y + 6, p.Z), Colors.Paint, Enum.Material.SmoothPlastic)
+		box.Transparency = 1
+		CollectionService:AddTag(box, Tags.SignalJunction)
+		box:SetAttribute("NodeId", nodeId)
+		box:SetAttribute("HalfX", junction.HalfX)
+		box:SetAttribute("HalfZ", junction.HalfZ)
+		for _, arm in junction.Arms do
+			local alongX = math.abs(arm.X) > 0.5
+			local axis = if alongX then "X" else "Z"
+			local roadHalf = if alongX then junction.HalfX else junction.HalfZ
+			local crossHalf = if alongX then junction.HalfZ else junction.HalfX
+			-- Right-hand side for traffic arriving along -arm.
+			local rightIn = -Vector3.new(-arm.Z, 0, arm.X)
+			local base = Vector3.new(p.X, GROUND_Y + CURB_HEIGHT + 0.2, p.Z) + arm * (crossHalf + 12) + rightIn * (roadHalf + 3)
+			local m = model(signals, "SignalPole")
+			cylinder(m, "Pole", 19, 0.9, CFrame.new(base + Vector3.new(0, 9.5, 0)), rgb(60, 62, 58), Enum.Material.Metal, true)
+			local mastLength = roadHalf + 1
+			local mastCentre = base - rightIn * (mastLength / 2) + Vector3.new(0, 18.4, 0)
+			part(m, "Mast", if alongX then Vector3.new(0.6, 0.6, mastLength) else Vector3.new(mastLength, 0.6, 0.6), CFrame.new(mastCentre), rgb(60, 62, 58), Enum.Material.Metal)
+			local over = base - rightIn * (roadHalf / 2 + 3) + Vector3.new(0, 15.4, 0)
+			signalHead(m, facing(over, arm), nodeId, axis)
+			signalHead(m, facing(base + Vector3.new(0, 10, 0) + arm * 0.9, arm), nodeId, axis)
+			-- Pedestrian push-button box (dressing).
+			part(m, "PushButton", Vector3.new(0.6, 0.9, 0.4), CFrame.new(base + Vector3.new(0, 4, 0) + arm * 0.6), rgb(200, 170, 40), Enum.Material.Metal)
+			heads += 2
+		end
+	end
+	return heads
 end
 
 -- Collects axis-aligned XZ boxes for every BasePart under `roots`, skipping huge volumes.

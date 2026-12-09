@@ -425,6 +425,31 @@ test("activities, social and crew configs are sane", function()
 	expect(Crews.LevelFor(0) == 1 and Crews.LevelFor(Crews.Levels[3]) == 3, "level lookup")
 end)
 
+test("traffic signals never show two greens", function()
+	local Signals = load(Shared .. ".World.Signals")
+	local Config = load(Shared .. ".Config.Signals")
+	expect(Config.GreenSeconds > 0 and Config.YellowSeconds > 0 and Config.AllRedSeconds > 0, "signal timings positive")
+	for nodeId = 1, 40 do
+		local greens, reds = 0, 0
+		for tenth = 0, math.floor(Signals.Period() * 10) do
+			local t = 1000 + tenth / 10
+			local x, z = Signals.State(nodeId, "X", t), Signals.State(nodeId, "Z", t)
+			expect(not (x ~= "Red" and z ~= "Red"), `node {nodeId} conflicting at {t}`)
+			if x == "Green" then
+				greens += 1
+			end
+			if x == "Red" and z == "Red" then
+				reds += 1
+			end
+			if x == "Red" then
+				expect(Signals.UntilGreen(nodeId, "X", t) > 0, "red waits for green")
+			end
+		end
+		expect(greens > 0 and reds > 0, `node {nodeId} cycles through green and all-red`)
+	end
+	expect(Signals.AxisOf(roblox.Vector3.new(5, 0, 1)) == "X" and Signals.AxisOf(roblox.Vector3.new(1, 0, -5)) == "Z", "axis of travel")
+end)
+
 print(string.format("\n%d passed, %d failed", passed, failed))
 if failed > 0 then
 	process.exit(1)

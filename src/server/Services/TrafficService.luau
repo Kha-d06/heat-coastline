@@ -5,6 +5,7 @@
 	• Kinematic (anchored, PivotTo on Heartbeat) like the armored convoy: cheap, no physics
 	  fights with player cars. Each car drives its lane (right-hand side), random-walks the
 	  graph without U-turns, brakes for players/cars ahead and queues behind other traffic.
+	• Stops at red traffic lights (Phase 32, TrafficSignalService); panicking cars run them.
 	• Gunfire nearby → panic (faster). Shooting a car (Damageable) also panics it.
 	• "Carjack" prompt (criminals): the driver bails, the car becomes a real drivable
 	  Ambient vehicle and a Carjacking crime is reported.
@@ -26,6 +27,7 @@ local CrimeService = require(script.Parent.CrimeService)
 local RegionService = require(script.Parent.RegionService)
 local RoadNetworkService = require(script.Parent.RoadNetworkService)
 local TeamService = require(script.Parent.TeamService)
+local TrafficSignalService = require(script.Parent.TrafficSignalService)
 local VehicleService = require(script.Parent.VehicleService)
 local WantedService = require(script.Parent.WantedService)
 local VehicleFactory = require(script.Parent.Parent.Vehicles.VehicleFactory)
@@ -57,6 +59,7 @@ TrafficService.Dependencies = {
 	"RegionService",
 	"RoadNetworkService",
 	"TeamService",
+	"TrafficSignalService",
 	"VehicleService",
 	"WantedService",
 }
@@ -293,6 +296,16 @@ local function step(dt: number)
 			car.BlockedSince = 0
 		end
 		local target = if gap < Traffic.BrakeDistance then cruise * math.clamp((gap - 4) / Traffic.BrakeDistance, 0, 1) else cruise
+		-- Traffic lights: hold at the stop line on red (and on yellow when there is room).
+		-- Panicking drivers run lights.
+		if now >= car.PanicUntil and TrafficSignalService.IsSignalized(car.To.Id) then
+			local segment = car.To.Position - car.From.Position
+			local remaining = segment.Magnitude - car.Progress
+			local room = TrafficSignalService.StopDistance(car.To.Id, segment, remaining, car.Speed)
+			if room < Traffic.BrakeDistance then
+				target = math.min(target, cruise * math.clamp(room / Traffic.BrakeDistance, 0, 1))
+			end
+		end
 		car.Speed += (target - car.Speed) * math.min(1, dt * (if target < car.Speed then 4 else 1.2))
 		car.Progress += car.Speed * dt
 		local length = (car.To.Position - car.From.Position).Magnitude

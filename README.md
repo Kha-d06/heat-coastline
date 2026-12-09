@@ -64,6 +64,7 @@ What it generates:
 | Street crime & getaways | 4 ATMs (Solara ×3, Bayview), 7 hide spots (dumpsters, hedges, marsh reeds), 2 drive-through car washes |
 | Set dressing | Beach palms, tower aviation beacons, benches and planters (`HC_World.Props`, no gameplay) |
 | City (`HC_World.City`) | Generic New-York-style blocks from `CityKit`: ~450 seeded buildings (setback deco towers and glass towers downtown; brick lofts with storefronts, fire escapes and rooftop water tanks in midtown and Bayview Old Town; brownstone rows with stoops; warehouses on the Docks), raised sidewalks with curbs, crosswalks, stop lines, double-yellow centre lines, lane dashes, lit street lamps, trees, hydrants, steam vents, metro entrances and bus shelters. It never overlaps a gameplay site. No real names or landmarks. |
+| Traffic signals | A pole with a mast-arm head and a pole head per approach at every grid junction (`TrafficSignal`), plus an invisible `SignalJunction` box per junction. Timing is shared (`World/Signals`), so lamps render client-side with no network traffic; AI traffic stops on red, and red-light cameras catch player drivers. |
 
 Runtime-only tags are never placed by hand: `Vehicle`, `Deployable`, `CuffPrompt`, `TeamPrompt`.
 

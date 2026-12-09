@@ -358,3 +358,11 @@ Sites:
 - [ ] At night the street lamps light the sidewalks and some windows are lit; steam rises from street vents.
 - [ ] Day looks neutral and filmic (no candy saturation), with clouds; harbour water is dark and reflective.
 - [ ] Frame rate stays acceptable on a low-end phone in Downtown with streaming on.
+
+## 27. Traffic signals (Phase 32)
+
+- [ ] Every grid junction has working lights: X and Z roads never show green together, with yellow and an all-red gap between them.
+- [ ] Two clients see the same light state at the same junction.
+- [ ] AI cars queue behind the stop line on red and pull away on green; cars fired upon run the light.
+- [ ] Driving a player car through a red (above ~10 mph) shows a red-light camera warning; a police car with its siren on is not flagged.
+- [ ] Running a red at very high speed also adds heat (RecklessDriving).

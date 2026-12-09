@@ -1109,6 +1109,14 @@ local function buildCity(world: Instance)
 		Seed = 7341,
 		StyleAt = cityStyle,
 	})
+	CityKit.BuildSignals(world, (cityResult :: CityKit.Result).Intersections, function(position: Vector3): number?
+		for _, node in nodes do
+			if math.abs(node.Position.X - position.X) < 0.5 and math.abs(node.Position.Z - position.Z) < 0.5 then
+				return node.Id
+			end
+		end
+		return nil
+	end)
 end
 
 local function buildPointsOfInterest(world: Instance)

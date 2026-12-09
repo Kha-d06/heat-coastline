@@ -15,6 +15,9 @@ local Tags = table.freeze({
 	ModShop = "ModShop",
 	Dealership = "Dealership",
 	ParkedVehicleSpawn = "ParkedVehicleSpawn",
+	-- Traffic signals (Phase 32): lamp heads (NodeId, Axis) and junction boxes (NodeId, HalfX, HalfZ)
+	TrafficSignal = "TrafficSignal",
+	SignalJunction = "SignalJunction",
 	Vehicle = "Vehicle",
 
 	-- Jobs & logistics

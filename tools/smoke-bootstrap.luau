@@ -216,7 +216,7 @@ for _, check in { { "ApplyPlaceSettings", ok, err }, { "SetupLighting", okL, err
 		failures += 1
 	end
 end
-for _, required in { "RobberyTarget", "RoadNode", "RegionVolume", "SpeedTrap", "TollGate", "FuelPump", "JobDepot", "RaceStart", "RaceCheckpoint", "Fence", "Safehouse", "SpawnPoint", "Marina", "Helipad", "JailCell" } do
+for _, required in { "RobberyTarget", "RoadNode", "RegionVolume", "SpeedTrap", "TollGate", "FuelPump", "JobDepot", "RaceStart", "RaceCheckpoint", "Fence", "Safehouse", "SpawnPoint", "Marina", "Helipad", "JailCell", "TrafficSignal", "SignalJunction" } do
 	if not tags[required] then
 		print("MISSING TAG", required)
 		failures += 1
