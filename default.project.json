@@ -27,7 +27,7 @@
 		},
 		"ServerStorage": {
 			"StudioBootstrap": {
-				"$path": "src/studio/StudioBootstrap.luau"
+				"$path": "src/studio/StudioBootstrap"
 			}
 		},
 		"LocalizationService": {

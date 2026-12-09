@@ -349,3 +349,12 @@ Sites:
 - [ ] A temporary ban kicks the player, and rejoining before it ends is refused (needs DataStore access).
 - [ ] Vehicles far from the camera lose their lights and kit details, and those come back as you approach.
 - [ ] Set the Roblox language to Español: phone app names and team-select text are translated.
+
+## 26. City & graphics (Phase 31)
+
+- [ ] `Run()` prints a `city … buildings` summary. Downtown has deco/glass towers, Midtown lofts with storefronts, the east side brownstones, the Bayview Docks warehouses.
+- [ ] No building, sidewalk or lamp blocks a gameplay site entrance (bank, casino, stations, garages, gas stations, depots).
+- [ ] Cars mount the 0.7-stud curb without getting stuck; NPC traffic stays on the road.
+- [ ] At night the street lamps light the sidewalks and some windows are lit; steam rises from street vents.
+- [ ] Day looks neutral and filmic (no candy saturation), with clouds; harbour water is dark and reflective.
+- [ ] Frame rate stays acceptable on a low-end phone in Downtown with streaming on.

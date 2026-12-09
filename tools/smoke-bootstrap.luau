@@ -106,6 +106,37 @@ end)
 print("ApplyPlaceSettings", ok, err)
 local world = Bootstrap.BuildWorld()
 print("world descendants", #world:GetDescendants())
+local city = Bootstrap.GetCity()
+assert(city, "city not built")
+print("city", city.Buildings, "buildings", city.Lamps, "lamps", city.Parts, "parts", #city.Intersections, "intersections")
+assert(city.Buildings >= 100, "too few city buildings")
+assert(#city.Intersections >= 20, "too few intersections")
+-- No building footprint may cover a road slab.
+do
+	local slabs = {}
+	for _, slab in world.Roads:GetChildren() do
+		if string.match(slab.Name, "^Street_") or string.match(slab.Name, "^Arterial_") or string.match(slab.Name, "^Highway_") then
+			table.insert(slabs, slab)
+		end
+	end
+	local bad = 0
+	for _, building in world.City.Buildings:GetChildren() do
+		for _, piece in building:GetChildren() do
+			if piece.Name == "Body" or piece.Name == "Curtain" or piece.Name == "Tier1" then
+				for _, slab in slabs do
+					local rel = slab.CFrame:PointToObjectSpace(piece.CFrame.Position)
+					local hx = slab.Size.X / 2 + piece.Size.X / 2 - 1
+					local hz = slab.Size.Z / 2 + piece.Size.Z / 2 - 1
+					if math.abs(rel.X) < math.min(hx, slab.Size.X / 2 + 1) and math.abs(rel.Z) < hz then
+						bad += 1
+						print("building on road", building.Name, piece.CFrame.Position, slab.Name)
+					end
+				end
+			end
+		end
+	end
+	assert(bad == 0, "buildings overlap roads")
+end
 local okL, errL = pcall(Bootstrap.SetupLighting, "NightNeon")
 print("SetupLighting", okL, errL)
 local okU, errU = pcall(Bootstrap.BuildUI)

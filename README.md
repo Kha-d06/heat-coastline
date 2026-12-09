@@ -28,7 +28,7 @@ rojo serve             # then connect from the Rojo Studio plugin
 
 ## Build the world in Studio (StudioBootstrap)
 
-`src/studio/StudioBootstrap.luau` syncs to **`ServerStorage.StudioBootstrap`**. Running it again is safe: it rebuilds only what it owns, which is
+`src/studio/StudioBootstrap/` (`init.luau` plus the `CityKit` module) syncs to **`ServerStorage.StudioBootstrap`**. Running it again is safe: it rebuilds only what it owns, which is
 `Workspace.HC_World`, the `Lighting.HC_*` effects with the `Lighting.HC_Presets` folder, the five StarterGui screens, and the two Teams. It also fills terrain water.
 
 1. `./scripts/setup.sh`, then `rojo serve`.
@@ -63,6 +63,7 @@ What it generates:
 | Everywhere | RegionVolumes for every region/district, 4 speed traps, street lights, 13 parked cars, 8 witnesses, 2 convoy route markers, StreamProbe |
 | Street crime & getaways | 4 ATMs (Solara ×3, Bayview), 7 hide spots (dumpsters, hedges, marsh reeds), 2 drive-through car washes |
 | Set dressing | Beach palms, tower aviation beacons, benches and planters (`HC_World.Props`, no gameplay) |
+| City (`HC_World.City`) | Generic New-York-style blocks from `CityKit`: ~450 seeded buildings (setback deco towers and glass towers downtown; brick lofts with storefronts, fire escapes and rooftop water tanks in midtown and Bayview Old Town; brownstone rows with stoops; warehouses on the Docks), raised sidewalks with curbs, crosswalks, stop lines, double-yellow centre lines, lane dashes, lit street lamps, trees, hydrants, steam vents, metro entrances and bus shelters. It never overlaps a gameplay site. No real names or landmarks. |
 
 Runtime-only tags are never placed by hand: `Vehicle`, `Deployable`, `CuffPrompt`, `TeamPrompt`.
 

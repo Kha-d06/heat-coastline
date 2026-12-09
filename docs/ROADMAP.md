@@ -46,6 +46,7 @@ the Coastal Highway corridor, and a Bayview hub outpost. Player cops only (AI po
 | 28 | Housing ✅ | Apartments with on-demand interiors, furniture placement, open-door/crew visits; rotating car showroom |
 | 29 | Social & seasons ✅ | Coastline Pass (free + cosmetic premium), crew levels + vault + HQ, player bounties, rivalries, mentoring |
 | 30 | Polish ✅ | Admin/moderation panel (F8) with bans, reports and audit log; pooled tracers + vehicle LOD; localization (es/pt/fr); more unit tests |
+| 31 | City & graphics ✅ | Generic NYC-style city kit (towers, lofts, brownstones, warehouses), full streetscape (sidewalks, crosswalks, lane paint, lamps, trees, steam vents, metro entrances), filmic lighting retune, volumetric clouds, harbour water |
 
 ## Status (code complete, needs Studio playtests)
 Every phase is implemented, and each one passed StyLua, Selene, strict luau-lsp and `rojo build` before its commit.

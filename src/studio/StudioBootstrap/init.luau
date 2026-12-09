@@ -31,6 +31,7 @@ local StarterGui = game:GetService("StarterGui")
 local Teams = game:GetService("Teams")
 
 local Builder = require(ReplicatedStorage.Shared.UI.Builder)
+local CityKit = require(script.CityKit)
 local Housing = require(ReplicatedStorage.Shared.Config.Housing)
 local LightingConfig = require(ReplicatedStorage.Shared.Config.Lighting)
 local Tags = require(ReplicatedStorage.Shared.Config.Tags)
@@ -1073,6 +1074,43 @@ local function buildProps(world: Instance)
 	end
 end
 
+-- ── City dressing (generic NYC-style blocks; see CityKit) ─────────────────
+-- Runs last so it can read every gameplay site and keep clear of it.
+
+local cityResult: CityKit.Result? = nil
+
+local function cityStyle(position: Vector3): CityKit.Style
+	if position.X > 2000 then
+		return if position.X >= 3150 then "Docks" else "Loft"
+	end
+	if position.X < 0 and position.Z < 0 then
+		return "Downtown"
+	elseif position.X < 250 and position.Z < 250 then
+		return "Midtown"
+	end
+	return "Brownstone"
+end
+
+local function buildCity(world: Instance)
+	local links: { CityKit.Link } = {}
+	for _, link in roadLinks do
+		table.insert(links, { A = nodes[link.A].Position, B = nodes[link.B].Position, Class = link.Class, Width = ROAD_WIDTH[link.Class] or 28 })
+	end
+	local skip = { Ground = true, Roads = true, RoadGraph = true, Regions = true, ParkedCars = true, Props = true }
+	local roots: { Instance } = {}
+	for _, child in world:GetChildren() do
+		if not skip[child.Name] then
+			table.insert(roots, child)
+		end
+	end
+	cityResult = CityKit.Build(world, {
+		Links = links,
+		Avoid = CityKit.CollectAvoid(roots, 400),
+		Seed = 7341,
+		StyleAt = cityStyle,
+	})
+end
+
 local function buildPointsOfInterest(world: Instance)
 	local poi = folder(world, "PortSolara")
 	local bay = folder(world, "Bayview")
@@ -1233,6 +1271,7 @@ function Bootstrap.BuildWorld(): Folder
 	buildPointsOfInterest(world)
 	buildRaces(world)
 	buildProps(world)
+	buildCity(world)
 	return world
 end
 
@@ -1307,6 +1346,21 @@ function Bootstrap.SetupLighting(presetName: string?)
 	dof.InFocusRadius = preset.DofInFocusRadius
 	dof.NearIntensity = 0
 	Lighting:SetAttribute("HC_Preset", name)
+
+	-- Volumetric clouds + calmer, darker harbour water read far more realistic under Future.
+	pcall(function()
+		local terrain = workspace.Terrain
+		local clouds = terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
+		clouds.Cover = if name == "Rainstorm" then 0.92 elseif name == "CoastalFog" then 0.75 else 0.55
+		clouds.Density = if name == "Rainstorm" then 0.85 else 0.6
+		clouds.Color = if name == "NightNeon" then Color3.fromRGB(70, 72, 96) else Color3.fromRGB(240, 240, 244)
+		clouds.Parent = terrain
+		terrain.WaterColor = Color3.fromRGB(28, 62, 76)
+		terrain.WaterReflectance = 0.85
+		terrain.WaterTransparency = 0.35
+		terrain.WaterWaveSize = 0.12
+		terrain.WaterWaveSpeed = 8
+	end)
 end
 
 -- Builds HUD (minimap, wanted, bars, speedometer, weapon), Overlay, Menu, Minigame and the
@@ -1362,7 +1416,9 @@ function Bootstrap.Run(lightingPreset: string?): string
 		table.insert(parts, `{tagName}={count}`)
 	end
 	table.sort(parts)
-	local summary = `[StudioBootstrap] built {#world:GetDescendants()} instances in {string.format("%.2f", os.clock() - started)}s · road nodes {#nodes} · {table.concat(parts, " ")}`
+	local city = cityResult
+	local cityText = if city then ` · city {city.Buildings} buildings, {city.Lamps} lamps, {city.Parts} parts` else ""
+	local summary = `[StudioBootstrap] built {#world:GetDescendants()} instances in {string.format("%.2f", os.clock() - started)}s · road nodes {#nodes} · {table.concat(parts, " ")}{cityText}`
 	print(summary)
 	return summary
 end
@@ -1370,6 +1426,10 @@ end
 -- Exposed for tooling/tests.
 function Bootstrap.GetRoot(): Instance
 	return root
+end
+
+function Bootstrap.GetCity(): CityKit.Result?
+	return cityResult
 end
 
 return Bootstrap
